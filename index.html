@@ -78,21 +78,52 @@ button:active,.call:active{transform:scale(.94)}
 .order{transition:border-color .3s}
 input,select{transition:border-color .2s,outline-color .2s}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#blur,#view{position:fixed;inset:0;background:#0008;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#blur{z-index:9;animation:fade .25s}
+#blur[hidden]{display:none}
+#f{inset:auto 10px;top:50%;translate:0 -50%;max-height:90%;max-height:90dvh;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px}
+#view{padding:0;overflow:auto}
+#view:not([hidden]){display:flex}
+#view img{margin:auto;width:auto;max-width:92%;max-height:82vh;border-radius:12px}
+#view img.big{width:250%;max-width:none;max-height:none}
+#f #cancel,#view #close{width:40px;height:40px;padding:0;margin:0;border-radius:50%;background:#333;color:#fff;font-size:1.1rem}
+#f #cancel{display:block;margin-inline-start:auto;margin-bottom:8px}
+#view #close{position:fixed;top:calc(12px + env(safe-area-inset-top));inset-inline-end:12px}
+body:has(#view:not([hidden])){overflow:hidden}
+@keyframes fade{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+body{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+#add{position:fixed;z-index:5;inset-inline-end:max(18px,calc(50% - 222px));bottom:calc(20px + env(safe-area-inset-bottom));width:60px;height:60px;padding:0;border-radius:50%;background:var(--main);color:#001a17;font-size:2.2rem;line-height:1;box-shadow:0 6px 18px #14b8a666;animation:pop .35s ease}
+#gear{background:var(--field);padding:6px 10px;font-size:1.1rem}
+#settings,#owed{position:fixed;z-index:10;left:10px;right:10px;top:50%;translate:0 -50%;max-width:460px;margin:0 auto;max-height:90%;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;animation:sheet .35s cubic-bezier(.2,.8,.2,1)}
+#settings .x,#owed .x{display:block;width:40px;height:40px;padding:0;margin-inline-start:auto;border-radius:50%;background:#333;color:#fff}
+#settings h2,#settings h3,#owed h2{margin:6px 0 8px;font-size:1.05rem}
+.set{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.set button{background:var(--field);color:var(--ink)}
+body:has(#settings:not([hidden])){overflow:hidden}
+#stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px;animation:up .45s ease both}
+#stats div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px;font-size:.8rem;color:var(--mut)}
+#stats b{display:block;font-size:1.25rem;margin-top:2px;overflow-wrap:anywhere}
+#stats #due{color:#ef4444;margin:2px 0 0}
+#stats #earn{color:#22c55e}
+#dueCard{cursor:pointer}
+#owedList p{display:flex;justify-content:space-between;gap:10px;background:var(--field);border-radius:12px;padding:12px;margin:8px 0 0;overflow-wrap:anywhere}
+#owedList b{color:#ef4444;white-space:nowrap}
+body:has(#owed:not([hidden])){overflow:hidden}
 </style>
 </head>
 <body>
 <header>
 <h1 data-t="title"></h1>
-<button type="button" id="lang"></button>
+<button type="button" id="gear" aria-label="Settings">⚙️</button>
 </header>
-<p id="warn" data-t="warn" hidden></p>
-<div class="row"><button type="button" class="save" id="add" data-t="add"></button><button type="button" id="shopsBtn" data-t="shops"></button></div>
-<div id="shopBox" hidden>
-  <form id="sf" class="row" style="padding:0;border:0"><input id="shopName" required style="margin:0;flex:3"><button data-t="addShop"></button></form>
-  <div id="shopList"></div>
+<div id="stats">
+  <div class="due" id="dueCard" role="button" tabindex="0"><span data-t="due"></span><b id="due"></b></div>
+  <div class="earn"><span data-t="earn"></span><b id="earn"></b></div>
 </div>
+<p id="warn" data-t="warn" hidden></p>
 <form id="f" hidden>
-  <button type="button" id="cancel" data-t="close"></button>
+  <button type="button" id="cancel" aria-label="Close">✕</button>
   <label><span data-t="shop"></span><select id="shop"></select></label>
   <label><span data-t="phone"></span><input id="phone" type="tel" inputmode="tel" dir="ltr" required placeholder="0550 00 00 00"></label>
   <label><span data-t="place"></span><input id="place" required></label>
@@ -106,18 +137,32 @@ input,select{transition:border-color .2s,outline-color .2s}
 </form>
 <input id="search" type="search">
 <div class="row" style="margin-top:8px"><select id="fShop"></select><select id="fPaid"><option value="all" data-t="all"></option><option value="" data-t="unpaid"></option><option value="1" data-t="paid"></option></select></div>
-<div id="due"></div>
 <div id="list"></div>
-<div id="view" hidden><button type="button" id="close" data-t="close"></button><img id="img" alt=""></div>
+<div id="blur" hidden></div>
+<div id="owed" class="sheet" hidden>
+  <button type="button" class="x" id="owedClose" aria-label="Close">✕</button>
+  <h2 data-t="due"></h2>
+  <div id="owedList"></div>
+</div>
+<button type="button" id="add" aria-label="Add">+</button>
+<div id="settings" hidden>
+  <button type="button" class="x" id="setClose" aria-label="Close">✕</button>
+  <h2 data-t="settings"></h2>
+  <div class="set"><span data-t="language"></span><button type="button" id="lang"></button></div>
+  <h3 data-t="shops"></h3>
+  <form id="sf" class="row" style="padding:0;border:0;box-shadow:none"><input id="shopName" required style="margin:0;flex:3"><button data-t="addShop"></button></form>
+  <div id="shopList"></div>
+</div>
+<div id="view" hidden><button type="button" id="close" aria-label="Close">✕</button><img id="img" alt=""></div>
 <script>
 document.addEventListener('gesturestart',e=>e.preventDefault());
 const $=id=>document.getElementById(id), KEY='talabiyat';
 let orders=[], editing=null;
 try{orders=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){$('warn').hidden=false}
 const T={
-ar:{when:'وقت الطلبية',photo:'تصوير الفاتورة',view:'عرض الفاتورة',close:'إغلاق',noPhoto:'تعذّر حفظ الصورة أو فتحها.',add:'＋ إضافة طلبية',shops:'المحلات',addShop:'إضافة',shopHint:'اسم المحل',shop:'المحل',noShop:'بدون محل',allShops:'كل المحلات',status:'الدفع للمحل',paid:'مدفوع للمحل',unpaid:'غير مدفوع',all:'كل الحالات',due:'غير مدفوع للمحلات',title:'سجل الطلبيات',warn:'تعذّر الحفظ على هذا المتصفح. افتح الملف في Chrome.',phone:'رقم الزبون',place:'المكان',placeHint:'البلدية، الحي',price:'سعر الطلبية (دج)',ship:'سعر التوصيل (دج)',total:'السعر الإجمالي',save:'حفظ الطلبية',update:'حفظ التعديل',search:'ابحث بالرقم أو المكان',none:'لا توجد نتيجة',empty:'لا توجد طلبيات بعد. أضف أول طلبية من الأعلى.',call:'اتصل',edit:'تعديل',del:'حذف',sure:'تأكيد الحذف؟',order:'الطلبية',delivery:'التوصيل',sum:'الإجمالي',cur:'دج'},
-fr:{when:'Heure de la commande',photo:'Photo de la facture',view:'Voir la facture',close:'Fermer',noPhoto:'Impossible d’enregistrer ou d’ouvrir la photo.',add:'＋ Commande',shops:'Magasins',addShop:'Ajouter',shopHint:'Nom du magasin',shop:'Magasin',noShop:'Sans magasin',allShops:'Tous les magasins',status:'Paiement au magasin',paid:'Payé au magasin',unpaid:'Non payé',all:'Tous les statuts',due:'Non payé aux magasins',title:'Registre des commandes',warn:'Enregistrement impossible. Ouvrez le fichier dans Chrome.',phone:'Numéro du client',place:'Lieu',placeHint:'Commune, quartier',price:'Prix de la commande (DA)',ship:'Prix de livraison (DA)',total:'Prix total',save:'Enregistrer la commande',update:'Enregistrer la modification',search:'Chercher par numéro ou lieu',none:'Aucun résultat',empty:'Aucune commande. Ajoutez la première ci-dessus.',call:'Appeler',edit:'Modifier',del:'Supprimer',sure:'Confirmer ?',order:'Commande',delivery:'Livraison',sum:'Total',cur:'DA'},
-en:{when:'Order time',photo:'Invoice photo',view:'View invoice',close:'Close',noPhoto:'Could not save or open the photo.',add:'＋ Add order',shops:'Shops',addShop:'Add',shopHint:'Shop name',shop:'Shop',noShop:'No shop',allShops:'All shops',status:'Payment to shop',paid:'Paid to shop',unpaid:'Unpaid',all:'All statuses',due:'Unpaid to shops',title:'Order log',warn:'Could not save. Open the file in Chrome.',phone:'Customer number',place:'Location',placeHint:'Town, district',price:'Order price (DZD)',ship:'Delivery price (DZD)',total:'Total price',save:'Save order',update:'Save changes',search:'Search by number or location',none:'No results',empty:'No orders yet. Add the first one above.',call:'Call',edit:'Edit',del:'Delete',sure:'Confirm delete?',order:'Order',delivery:'Delivery',sum:'Total',cur:'DZD'}};
+ar:{allPaid:'لا يوجد مبلغ غير مدفوع',earn:'مدخول التوصيل اليوم',settings:'الإعدادات',language:'اللغة',when:'وقت الطلبية',photo:'تصوير الفاتورة',view:'عرض الفاتورة',close:'إغلاق',noPhoto:'تعذّر حفظ الصورة أو فتحها.',add:'＋ إضافة طلبية',shops:'المحلات',addShop:'إضافة',shopHint:'اسم المحل',shop:'المحل',noShop:'بدون محل',allShops:'كل المحلات',status:'الدفع للمحل',paid:'مدفوع للمحل',unpaid:'غير مدفوع',all:'كل الحالات',due:'غير مدفوع للمحلات',title:'سجل الطلبيات',warn:'تعذّر الحفظ على هذا المتصفح. افتح الملف في Chrome.',phone:'رقم الزبون',place:'المكان',placeHint:'البلدية، الحي',price:'سعر الطلبية (دج)',ship:'سعر التوصيل (دج)',total:'السعر الإجمالي',save:'حفظ الطلبية',update:'حفظ التعديل',search:'ابحث بالرقم أو المكان',none:'لا توجد نتيجة',empty:'لا توجد طلبيات بعد. أضف أول طلبية من الأعلى.',call:'اتصل',edit:'تعديل',del:'حذف',sure:'تأكيد الحذف؟',order:'الطلبية',delivery:'التوصيل',sum:'الإجمالي',cur:'دج'},
+fr:{allPaid:'Aucun montant à payer',earn:'Gains de livraison du jour',settings:'Paramètres',language:'Langue',when:'Heure de la commande',photo:'Photo de la facture',view:'Voir la facture',close:'Fermer',noPhoto:'Impossible d’enregistrer ou d’ouvrir la photo.',add:'＋ Commande',shops:'Magasins',addShop:'Ajouter',shopHint:'Nom du magasin',shop:'Magasin',noShop:'Sans magasin',allShops:'Tous les magasins',status:'Paiement au magasin',paid:'Payé au magasin',unpaid:'Non payé',all:'Tous les statuts',due:'Non payé aux magasins',title:'Registre des commandes',warn:'Enregistrement impossible. Ouvrez le fichier dans Chrome.',phone:'Numéro du client',place:'Lieu',placeHint:'Commune, quartier',price:'Prix de la commande (DA)',ship:'Prix de livraison (DA)',total:'Prix total',save:'Enregistrer la commande',update:'Enregistrer la modification',search:'Chercher par numéro ou lieu',none:'Aucun résultat',empty:'Aucune commande. Ajoutez la première ci-dessus.',call:'Appeler',edit:'Modifier',del:'Supprimer',sure:'Confirmer ?',order:'Commande',delivery:'Livraison',sum:'Total',cur:'DA'},
+en:{allPaid:'Nothing left to pay',earn:'Delivery earnings today',settings:'Settings',language:'Language',when:'Order time',photo:'Invoice photo',view:'View invoice',close:'Close',noPhoto:'Could not save or open the photo.',add:'＋ Add order',shops:'Shops',addShop:'Add',shopHint:'Shop name',shop:'Shop',noShop:'No shop',allShops:'All shops',status:'Payment to shop',paid:'Paid to shop',unpaid:'Unpaid',all:'All statuses',due:'Unpaid to shops',title:'Order log',warn:'Could not save. Open the file in Chrome.',phone:'Customer number',place:'Location',placeHint:'Town, district',price:'Order price (DZD)',ship:'Delivery price (DZD)',total:'Total price',save:'Save order',update:'Save changes',search:'Search by number or location',none:'No results',empty:'No orders yet. Add the first one above.',call:'Call',edit:'Edit',del:'Delete',sure:'Confirm delete?',order:'Order',delivery:'Delivery',sum:'Total',cur:'DZD'}};
 let shops=[];
 try{shops=JSON.parse(localStorage.getItem(KEY+'-shops'))||[]}catch(e){}
 const saveShops=()=>{try{localStorage.setItem(KEY+'-shops',JSON.stringify(shops))}catch(e){$('warn').hidden=false}};
@@ -168,11 +213,21 @@ function fillShops(){
     row.append(el('span',n),x);return row;
   }));
 }
+function renderOwed(){
+  const sums=new Map();
+  orders.filter(o=>!o.paid).forEach(o=>sums.set(o.shop||'',(sums.get(o.shop||'')||0)+o.price));
+  const rows=[...sums].sort((a,b)=>b[1]-a[1]).map(([name,v])=>{
+    const p=el('p');p.append(el('span','🏪 '+(name||t('noShop'))),el('b',money(v)));return p;
+  });
+  $('owedList').replaceChildren(...(rows.length?rows:[el('p',t('allPaid'))]));
+}
 function render(){
   const q=$('search').value.trim().toLowerCase(), box=$('list');
   box.textContent='';
   const found=orders.filter(o=>(o.phone+' '+o.place).toLowerCase().includes(q)&&($('fShop').value==='*'||o.shop===$('fShop').value)&&($('fPaid').value==='all'||(o.paid?'1':'')===$('fPaid').value));
-  $('due').textContent=t('due')+': '+money(found.filter(o=>!o.paid).reduce((a,o)=>a+o.price,0));
+  $('due').textContent=money(orders.filter(o=>!o.paid).reduce((a,o)=>a+o.price,0));
+  const today=new Date().toDateString();
+  $('earn').textContent=money(orders.filter(o=>new Date(o.time||o.id).toDateString()===today).reduce((a,o)=>a+o.ship,0));
   if(!found.length) box.append(el('p',t(orders.length?'none':'empty')));
   found.forEach(o=>{
     const card=el('div','',o.paid?'order ok':'order'), num=el('b',o.phone);
@@ -226,11 +281,24 @@ $('f').onsubmit=async e=>{
 };
 $('search').oninput=$('fShop').onchange=$('fPaid').onchange=render;
 $('add').onclick=()=>{if($('f').hidden){$('f').hidden=false;$('phone').focus()}else reset()};
+// عند فتح نافذة يُعطّل كل ما خلفها
+const lock=()=>{
+  const top=[$('view'),$('f'),$('settings'),$('owed')].find(m=>!m.hidden);
+  [...document.body.children].forEach(e=>e.inert=!!top&&e!==top);
+  $('blur').hidden=$('f').hidden&&$('settings').hidden&&$('owed').hidden;
+};
+const watch=new MutationObserver(lock);
+[$('view'),$('f'),$('settings'),$('owed')].forEach(m=>watch.observe(m,{attributes:true,attributeFilter:['hidden']}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+$('dueCard').onclick=()=>{renderOwed();$('owed').hidden=false};
+$('dueCard').onkeydown=e=>{if(e.key==='Enter')$('dueCard').click()};
+$('owedClose').onclick=()=>$('owed').hidden=true;
 $('cancel').onclick=reset;
 $('photo').onchange=()=>$('camIcon').textContent=$('photo').files[0]?'✅':'📷';
 $('close').onclick=()=>$('view').hidden=true;
 $('img').onclick=()=>$('img').classList.toggle('big');
-$('shopsBtn').onclick=()=>$('shopBox').hidden=!$('shopBox').hidden;
+$('gear').onclick=()=>$('settings').hidden=false;
+$('setClose').onclick=()=>$('settings').hidden=true;
 $('sf').onsubmit=e=>{
   e.preventDefault();
   const n=$('shopName').value.trim();
@@ -241,7 +309,7 @@ function apply(){
   const h=document.documentElement;h.lang=lang;h.dir=lang==='ar'?'rtl':'ltr';
   document.title=t('title');
   document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
-  $('shopName').placeholder=t('shopHint');$('lang').textContent=lang.toUpperCase();
+  $('shopName').placeholder=t('shopHint');$('lang').textContent={ar:'العربية',fr:'Français',en:'English'}[lang];
   $('place').placeholder=t('placeHint');$('search').placeholder=t('search');
   $('save').textContent=t(editing?'update':'save');
   sum();fillShops();render();
