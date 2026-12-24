@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سجل الطلبيات</title>
+<style>
+:root{--bg:#eef2f1;--card:#fff;--ink:#14282a;--mut:#5d7072;--line:#cfdad9;--main:#0d6b63;--call:#f2b705;--bad:#b3362c;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1b1c;--card:#182829;--ink:#e8f0ef;--mut:#9bb0b1;--line:#2f4344;--main:#2a9d90;--bad:#ff8a7e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"Segoe UI",Tahoma,sans-serif;padding:16px;max-width:560px;margin-inline:auto}
+h1{font-size:1.5rem;margin:4px 0 12px}
+form,.order{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+label{display:block;font-size:.9rem;color:var(--mut);margin-bottom:10px}
+input{display:block;width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.total{display:flex;justify-content:space-between;font-weight:700;font-size:1.25rem;border-top:2px dashed var(--line);padding:10px 0}
+button,.call{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:10px 14px;text-decoration:none;text-align:center}
+.save{width:100%;background:var(--main);color:#fff;font-weight:700}
+.order{margin-top:10px;border-inline-start:6px solid var(--main)}
+.order b{font-size:1.15rem}
+.order p{margin:2px 0}
+.actions{display:flex;gap:8px;margin-top:8px}
+.call{flex:1;background:var(--call);color:#14282a;font-weight:700}
+.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.del{color:var(--bad)}
+#search{margin-top:20px;background:var(--card)}
+#warn{color:var(--bad)}
+#langs{display:flex;gap:6px}
+#langs button{flex:1;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+#langs button[aria-pressed=true]{background:var(--main);color:#fff}
+</style>
+</head>
+<body>
+<div id="langs" dir="ltr"><button type="button" data-l="ar">العربية</button><button type="button" data-l="fr">Français</button><button type="button" data-l="en">English</button></div>
+<h1 data-t="title"></h1>
+<p id="warn" data-t="warn" hidden></p>
+<form id="f">
+  <label><span data-t="phone"></span><input id="phone" type="tel" inputmode="tel" dir="ltr" required placeholder="0550 00 00 00"></label>
+  <label><span data-t="place"></span><input id="place" required></label>
+  <div class="two">
+    <label><span data-t="price"></span><input id="price" type="number" min="0" step="any" inputmode="decimal" required></label>
+    <label><span data-t="ship"></span><input id="ship" type="number" min="0" step="any" inputmode="decimal" required></label>
+  </div>
+  <div class="total"><span data-t="total"></span><span id="total"></span></div>
+  <button class="save" id="save"></button>
+</form>
+<input id="search" type="search">
+<div id="list"></div>
+<script>
+const $=id=>document.getElementById(id), KEY='talabiyat';
+let orders=[], editing=null;
+try{orders=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){$('warn').hidden=false}
+const T={
+ar:{title:'سجل الطلبيات',warn:'تعذّر الحفظ على هذا المتصفح. افتح الملف في Chrome.',phone:'رقم الزبون',place:'المكان',placeHint:'البلدية، الحي',price:'سعر الطلبية (دج)',ship:'سعر التوصيل (دج)',total:'السعر الإجمالي',save:'حفظ الطلبية',update:'حفظ التعديل',search:'ابحث بالرقم أو المكان',none:'لا توجد نتيجة',empty:'لا توجد طلبيات بعد. أضف أول طلبية من الأعلى.',call:'اتصل',edit:'تعديل',del:'حذف',sure:'تأكيد الحذف؟',order:'الطلبية',delivery:'التوصيل',sum:'الإجمالي',cur:'دج'},
+fr:{title:'Registre des commandes',warn:'Enregistrement impossible. Ouvrez le fichier dans Chrome.',phone:'Numéro du client',place:'Lieu',placeHint:'Commune, quartier',price:'Prix de la commande (DA)',ship:'Prix de livraison (DA)',total:'Prix total',save:'Enregistrer la commande',update:'Enregistrer la modification',search:'Chercher par numéro ou lieu',none:'Aucun résultat',empty:'Aucune commande. Ajoutez la première ci-dessus.',call:'Appeler',edit:'Modifier',del:'Supprimer',sure:'Confirmer ?',order:'Commande',delivery:'Livraison',sum:'Total',cur:'DA'},
+en:{title:'Order log',warn:'Could not save. Open the file in Chrome.',phone:'Customer number',place:'Location',placeHint:'Town, district',price:'Order price (DZD)',ship:'Delivery price (DZD)',total:'Total price',save:'Save order',update:'Save changes',search:'Search by number or location',none:'No results',empty:'No orders yet. Add the first one above.',call:'Call',edit:'Edit',del:'Delete',sure:'Confirm delete?',order:'Order',delivery:'Delivery',sum:'Total',cur:'DZD'}};
+let lang='ar';
+try{const v=localStorage.getItem(KEY+'-lang');if(T[v])lang=v}catch(e){}
+const t=k=>T[lang][k];
+const money=n=>n.toLocaleString('fr-DZ')+' '+t('cur');
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(orders))}catch(e){$('warn').hidden=false}};
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
+const sum=()=>$('total').textContent=money((+$('price').value||0)+(+$('ship').value||0));
+$('price').oninput=$('ship').oninput=sum;
+
+function render(){
+  const q=$('search').value.trim().toLowerCase(), box=$('list');
+  box.textContent='';
+  const found=orders.filter(o=>(o.phone+' '+o.place).toLowerCase().includes(q));
+  if(!found.length) box.append(el('p',t(orders.length?'none':'empty')));
+  found.forEach(o=>{
+    const card=el('div','','order'), num=el('b',o.phone);
+    num.dir='ltr';
+    const call=el('a','📞 '+t('call'),'call');
+    call.href='tel:'+o.phone.replace(/[^\d+]/g,'');
+    const edit=el('button',t('edit'),'ghost'), del=el('button',t('del'),'ghost del');
+    edit.onclick=()=>{
+      editing=o.id;
+      ['phone','place','price','ship'].forEach(k=>$(k).value=o[k]);
+      $('save').textContent=t('update');sum();scrollTo(0,0);
+    };
+    del.onclick=()=>{
+      if(del.dataset.sure){orders=orders.filter(x=>x.id!==o.id);if(editing===o.id)reset();persist();render()}
+      else{del.dataset.sure=1;del.textContent=t('sure')}
+    };
+    const actions=el('div','','actions');
+    actions.append(call,edit,del);
+    card.append(num,el('p','📍 '+o.place),el('p',t('order')+': '+money(o.price)+' | '+t('delivery')+': '+money(o.ship)),el('p',t('sum')+': '+money(o.price+o.ship)),actions);
+    box.append(card);
+  });
+}
+function reset(){editing=null;$('f').reset();$('save').textContent=t('save');sum()}
+$('f').onsubmit=e=>{
+  e.preventDefault();
+  const o={id:editing||Date.now(),phone:$('phone').value.trim(),place:$('place').value.trim(),price:+$('price').value,ship:+$('ship').value};
+  orders=editing?orders.map(x=>x.id===editing?o:x):[o,...orders];
+  persist();reset();render();
+};
+$('search').oninput=render;
+function apply(){
+  const h=document.documentElement;h.lang=lang;h.dir=lang==='ar'?'rtl':'ltr';
+  document.title=t('title');
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+  $('place').placeholder=t('placeHint');$('search').placeholder=t('search');
+  $('save').textContent=t(editing?'update':'save');
+  document.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===lang));
+  sum();render();
+}
+document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{
+  lang=b.dataset.l;
+  try{localStorage.setItem(KEY+'-lang',lang)}catch(e){$('warn').hidden=false}
+  apply();
+});
+apply();
+</script>
+</body>
+</html>
