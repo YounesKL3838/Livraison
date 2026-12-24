@@ -134,6 +134,18 @@ body.locked>:not(#f):not(#view):not(#settings):not(#owed):not(#report):not(#blur
 @media(prefers-reduced-motion:reduce){#splash{display:none}}
 .pick{position:relative;flex:1;padding:8px;border-radius:10px;background:var(--field);cursor:pointer}
 .pick input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+*{scrollbar-width:none}
+::-webkit-scrollbar{display:none}
+.order{padding:8px 10px;margin-top:7px;border-radius:12px}
+.line{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.order small{color:var(--mut);font-size:.75rem}
+.order b{font-size:1rem}
+.order p,.order p:last-of-type{margin:0;font-size:.8rem;font-weight:400;color:var(--mut)}
+.order .actions{gap:5px;margin-top:6px}
+.order .actions>*{flex:none;min-width:40px;min-height:36px;margin:0;padding:6px 8px;font-size:.9rem;width:auto}
+.order .actions .paid{flex:1;font-size:.78rem}
+#stats div{padding:7px 10px;border-radius:12px;font-size:.74rem}
+#stats b{font-size:1.05rem}
 </style>
 </head>
 <body>
@@ -339,7 +351,7 @@ function render(){
   $('newer').disabled=!back;
   const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   $('pickDay').value=iso(day);$('pickDay').max=iso(new Date());
-  $('earnLabel').textContent=t('earn')+' · '+(back<2?t(back?'yesterday':'today'):date);
+  $('earnLabel').textContent=t('earn');
   $('earn').textContent=money(orders.filter(o=>new Date(o.time||o.id).toDateString()===day.toDateString()).reduce((a,o)=>a+o.ship,0));
   const found=orders.filter(o=>(q||new Date(o.time||o.id).toDateString()===day.toDateString())&&(o.phone+' '+o.place).toLowerCase().includes(q)&&($('fShop').value==='*'||o.shop===$('fShop').value)&&($('fPaid').value==='all'||(o.paid?'1':'')===$('fPaid').value));
   $('due').textContent=money(orders.filter(o=>!o.paid).reduce((a,o)=>a+o.price,0));
@@ -347,9 +359,11 @@ function render(){
   found.forEach(o=>{
     const card=el('div','',o.paid?'order ok':'order'), num=el('b',o.phone);
     num.dir='ltr';
-    const call=el('a','📞 '+t('call'),'call');
+    const call=el('a','📞','call');
+    call.setAttribute('aria-label',t('call'));
     call.href='tel:'+o.phone.replace(/[^\d+]/g,'');
-    const edit=el('button',t('edit'),'ghost'), del=el('button',t('del'),'ghost del');
+    const edit=el('button','✏️','ghost'), del=el('button','🗑️','ghost del');
+    edit.setAttribute('aria-label',t('edit'));del.setAttribute('aria-label',t('del'));
     edit.onclick=()=>{
       editing=o.id;
       ['phone','place','price','ship'].forEach(k=>$(k).value=o[k]);
@@ -364,9 +378,15 @@ function render(){
     actions.append(call,edit,del);
     const pay=el('button',t(o.paid?'paid':'unpaid'),o.paid?'paid on':'paid');
     pay.onclick=()=>{o.paid=!o.paid;persist();render()};
-    card.append(num,el('p','🕒 '+new Date(o.time||o.id).toLocaleString('fr-DZ',{dateStyle:'short',timeStyle:'short'})),el('p','🏪 '+(o.shop||t('noShop'))),el('p','📍 '+o.place),el('p',t('order')+': '+money(o.price)+' | '+t('delivery')+': '+money(o.ship)),el('p',t('sum')+': '+money(o.price+o.ship)),actions,pay);
+    const head=el('div','','line'), when=new Date(o.time||o.id);
+    head.append(num,el('small',when.toLocaleTimeString('fr-DZ',{hour:'2-digit',minute:'2-digit'})));
+    const money2=el('div','','line');
+    money2.append(el('b',money(o.price+o.ship)),el('small',money(o.price)+' + '+money(o.ship)));
+    actions.prepend(pay);
+    card.append(head,el('p','📍 '+o.place+' · 🏪 '+(o.shop||t('noShop'))),money2,actions);
     if(o.photo){
-      const bill=el('button','🧾 '+t('view'),'bill');
+      const bill=el('button','🧾','ghost');
+      bill.setAttribute('aria-label',t('view'));
       bill.onclick=async()=>{
         try{
           const data=await idb('readonly',st=>st.get(o.id));
@@ -374,7 +394,7 @@ function render(){
           $('img').src=data;$('img').className='';$('view').hidden=false;
         }catch(e){alert(t('noPhoto'))}
       };
-      card.append(bill);
+      actions.append(bill);
     }
     card.style.animationDelay=Math.min(box.children.length,8)*60+'ms';
     box.append(card);
@@ -395,7 +415,7 @@ $('f').onsubmit=async e=>{
   persist();if(!editing)back=0;reset();fillShops();render();
 };
 $('search').oninput=$('fShop').onchange=$('fPaid').onchange=render;
-$('add').onclick=()=>{if($('f').hidden){$('f').hidden=false;$('phone').focus()}else reset()};
+$('add').onclick=()=>{if($('f').hidden){$('f').hidden=false;}else reset()};
 // عند فتح نافذة يُعطّل كل ما خلفها
 const lock=()=>{
   const top=[$('view'),$('f'),$('settings'),$('owed'),$('report')].find(m=>!m.hidden);
