@@ -95,9 +95,9 @@ body:has(#view:not([hidden])){overflow:hidden}
 body{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 #add{position:fixed;z-index:5;inset-inline-end:max(18px,calc(50% - 222px));bottom:calc(20px + env(safe-area-inset-bottom));width:60px;height:60px;padding:0;border-radius:50%;background:var(--main);color:#001a17;font-size:2.2rem;line-height:1;box-shadow:0 6px 18px #14b8a666;animation:pop .35s ease}
 #gear{background:var(--field);padding:6px 10px;font-size:1.1rem}
-#settings,#owed{position:fixed;z-index:10;left:10px;right:10px;top:50%;translate:0 -50%;max-width:460px;margin:0 auto;max-height:90%;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;animation:sheet .35s cubic-bezier(.2,.8,.2,1)}
-#settings .x,#owed .x{display:block;width:40px;height:40px;padding:0;margin-inline-start:auto;border-radius:50%;background:#333;color:#fff}
-#settings h2,#settings h3,#owed h2{margin:6px 0 8px;font-size:1.05rem}
+#settings,#owed,#report{position:fixed;z-index:10;left:10px;right:10px;top:50%;translate:0 -50%;max-width:460px;margin:0 auto;max-height:90%;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;animation:sheet .35s cubic-bezier(.2,.8,.2,1)}
+#settings .x,#owed .x,#report .x{display:block;width:40px;height:40px;padding:0;margin-inline-start:auto;border-radius:50%;background:#333;color:#fff}
+#settings h2,#settings h3,#owed h2,#report h2{margin:6px 0 8px;font-size:1.05rem}
 .set{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .set button{background:var(--field);color:var(--ink)}
 body:has(#settings:not([hidden])){overflow:hidden}
@@ -110,12 +110,22 @@ body:has(#settings:not([hidden])){overflow:hidden}
 #owedList p{display:flex;justify-content:space-between;gap:10px;background:var(--field);border-radius:12px;padding:12px;margin:8px 0 0;overflow-wrap:anywhere}
 #owedList b{color:#ef4444;white-space:nowrap}
 body:has(#owed:not([hidden])){overflow:hidden}
+#dayBar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;text-align:center}
+#dayBar button{background:var(--field);color:var(--ink);width:44px;padding:6px;font-size:1.3rem}
+#dayBar button:disabled{opacity:.3}
+#list{min-height:55vh}
+#dayBar,#list,#list *{touch-action:pan-y}
+#chart{background:var(--field);padding:6px 10px;font-size:1.1rem}
+#reportList div{background:var(--field);border-radius:14px;padding:10px 12px;margin-top:8px}
+#reportList p{display:flex;justify-content:space-between;gap:10px;margin:2px 0;color:var(--mut)}
+#reportList p b{color:var(--ink)}
+body:has(#report:not([hidden])){overflow:hidden}
 </style>
 </head>
 <body>
 <header>
 <h1 data-t="title"></h1>
-<button type="button" id="gear" aria-label="Settings">⚙️</button>
+<span><button type="button" id="chart" aria-label="Stats">📊</button> <button type="button" id="gear" aria-label="Settings">⚙️</button></span>
 </header>
 <div id="stats">
   <div class="due" id="dueCard" role="button" tabindex="0"><span data-t="due"></span><b id="due"></b></div>
@@ -137,6 +147,7 @@ body:has(#owed:not([hidden])){overflow:hidden}
 </form>
 <input id="search" type="search">
 <div class="row" style="margin-top:8px"><select id="fShop"></select><select id="fPaid"><option value="all" data-t="all"></option><option value="" data-t="unpaid"></option><option value="1" data-t="paid"></option></select></div>
+<div id="dayBar" dir="ltr"><button type="button" id="older" aria-label="Previous day">‹</button><b id="dayName" dir="auto"></b><button type="button" id="newer" aria-label="Next day">›</button></div>
 <div id="list"></div>
 <div id="blur" hidden></div>
 <div id="owed" class="sheet" hidden>
@@ -152,6 +163,15 @@ body:has(#owed:not([hidden])){overflow:hidden}
   <h3 data-t="shops"></h3>
   <form id="sf" class="row" style="padding:0;border:0;box-shadow:none"><input id="shopName" required style="margin:0;flex:3"><button data-t="addShop"></button></form>
   <div id="shopList"></div>
+  <h3 data-t="backup"></h3>
+  <div class="row"><button type="button" id="export" data-t="export"></button><button type="button" id="import" data-t="import"></button></div>
+  <input id="backupFile" type="file" accept=".json,application/json" hidden>
+  <p id="msg" role="status"></p>
+</div>
+<div id="report" hidden>
+  <button type="button" class="x" id="reportClose" aria-label="Close">✕</button>
+  <h2 data-t="stats"></h2>
+  <div id="reportList"></div>
 </div>
 <div id="view" hidden><button type="button" id="close" aria-label="Close">✕</button><img id="img" alt=""></div>
 <script>
@@ -160,9 +180,9 @@ const $=id=>document.getElementById(id), KEY='talabiyat';
 let orders=[], editing=null;
 try{orders=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){$('warn').hidden=false}
 const T={
-ar:{allPaid:'لا يوجد مبلغ غير مدفوع',earn:'مدخول التوصيل اليوم',settings:'الإعدادات',language:'اللغة',when:'وقت الطلبية',photo:'تصوير الفاتورة',view:'عرض الفاتورة',close:'إغلاق',noPhoto:'تعذّر حفظ الصورة أو فتحها.',add:'＋ إضافة طلبية',shops:'المحلات',addShop:'إضافة',shopHint:'اسم المحل',shop:'المحل',noShop:'بدون محل',allShops:'كل المحلات',status:'الدفع للمحل',paid:'مدفوع للمحل',unpaid:'غير مدفوع',all:'كل الحالات',due:'غير مدفوع للمحلات',title:'سجل الطلبيات',warn:'تعذّر الحفظ على هذا المتصفح. افتح الملف في Chrome.',phone:'رقم الزبون',place:'المكان',placeHint:'البلدية، الحي',price:'سعر الطلبية (دج)',ship:'سعر التوصيل (دج)',total:'السعر الإجمالي',save:'حفظ الطلبية',update:'حفظ التعديل',search:'ابحث بالرقم أو المكان',none:'لا توجد نتيجة',empty:'لا توجد طلبيات بعد. أضف أول طلبية من الأعلى.',call:'اتصل',edit:'تعديل',del:'حذف',sure:'تأكيد الحذف؟',order:'الطلبية',delivery:'التوصيل',sum:'الإجمالي',cur:'دج'},
-fr:{allPaid:'Aucun montant à payer',earn:'Gains de livraison du jour',settings:'Paramètres',language:'Langue',when:'Heure de la commande',photo:'Photo de la facture',view:'Voir la facture',close:'Fermer',noPhoto:'Impossible d’enregistrer ou d’ouvrir la photo.',add:'＋ Commande',shops:'Magasins',addShop:'Ajouter',shopHint:'Nom du magasin',shop:'Magasin',noShop:'Sans magasin',allShops:'Tous les magasins',status:'Paiement au magasin',paid:'Payé au magasin',unpaid:'Non payé',all:'Tous les statuts',due:'Non payé aux magasins',title:'Registre des commandes',warn:'Enregistrement impossible. Ouvrez le fichier dans Chrome.',phone:'Numéro du client',place:'Lieu',placeHint:'Commune, quartier',price:'Prix de la commande (DA)',ship:'Prix de livraison (DA)',total:'Prix total',save:'Enregistrer la commande',update:'Enregistrer la modification',search:'Chercher par numéro ou lieu',none:'Aucun résultat',empty:'Aucune commande. Ajoutez la première ci-dessus.',call:'Appeler',edit:'Modifier',del:'Supprimer',sure:'Confirmer ?',order:'Commande',delivery:'Livraison',sum:'Total',cur:'DA'},
-en:{allPaid:'Nothing left to pay',earn:'Delivery earnings today',settings:'Settings',language:'Language',when:'Order time',photo:'Invoice photo',view:'View invoice',close:'Close',noPhoto:'Could not save or open the photo.',add:'＋ Add order',shops:'Shops',addShop:'Add',shopHint:'Shop name',shop:'Shop',noShop:'No shop',allShops:'All shops',status:'Payment to shop',paid:'Paid to shop',unpaid:'Unpaid',all:'All statuses',due:'Unpaid to shops',title:'Order log',warn:'Could not save. Open the file in Chrome.',phone:'Customer number',place:'Location',placeHint:'Town, district',price:'Order price (DZD)',ship:'Delivery price (DZD)',total:'Total price',save:'Save order',update:'Save changes',search:'Search by number or location',none:'No results',empty:'No orders yet. Add the first one above.',call:'Call',edit:'Edit',del:'Delete',sure:'Confirm delete?',order:'Order',delivery:'Delivery',sum:'Total',cur:'DZD'}};
+ar:{stats:'الإحصائيات',week:'آخر 7 أيام',month:'هذا الشهر',total2:'الكل',count:'عدد الطلبيات',earnings:'مدخول التوصيل',goods:'قيمة الطلبيات',backup:'النسخ الاحتياطي',export:'حفظ نسخة',import:'استرجاع',saved:'تم إنشاء ملف النسخة. تأكد من وجوده في التنزيلات.',restored:'تم الاسترجاع. طلبيات مضافة: ',badFile:'تعذّر إتمام العملية. تحقق من الملف.',today:'اليوم',yesterday:'البارحة',noDay:'لا توجد طلبيات في هذا اليوم',allPaid:'لا يوجد مبلغ غير مدفوع',earn:'مدخول التوصيل اليوم',settings:'الإعدادات',language:'اللغة',when:'وقت الطلبية',photo:'تصوير الفاتورة',view:'عرض الفاتورة',close:'إغلاق',noPhoto:'تعذّر حفظ الصورة أو فتحها.',add:'＋ إضافة طلبية',shops:'المحلات',addShop:'إضافة',shopHint:'اسم المحل',shop:'المحل',noShop:'بدون محل',allShops:'كل المحلات',status:'الدفع للمحل',paid:'مدفوع للمحل',unpaid:'غير مدفوع',all:'كل الحالات',due:'غير مدفوع للمحلات',title:'سجل الطلبيات',warn:'تعذّر الحفظ على هذا المتصفح. افتح الملف في Chrome.',phone:'رقم الزبون',place:'المكان',placeHint:'البلدية، الحي',price:'سعر الطلبية (دج)',ship:'سعر التوصيل (دج)',total:'السعر الإجمالي',save:'حفظ الطلبية',update:'حفظ التعديل',search:'ابحث بالرقم أو المكان',none:'لا توجد نتيجة',empty:'لا توجد طلبيات بعد. أضف أول طلبية من الأعلى.',call:'اتصل',edit:'تعديل',del:'حذف',sure:'تأكيد الحذف؟',order:'الطلبية',delivery:'التوصيل',sum:'الإجمالي',cur:'دج'},
+fr:{stats:'Statistiques',week:'7 derniers jours',month:'Ce mois',total2:'Tout',count:'Commandes',earnings:'Gains de livraison',goods:'Valeur des commandes',backup:'Sauvegarde',export:'Sauvegarder',import:'Restaurer',saved:'Fichier créé. Vérifiez vos téléchargements.',restored:'Restauration terminée. Commandes ajoutées : ',badFile:'Opération impossible. Vérifiez le fichier.',today:'Aujourd’hui',yesterday:'Hier',noDay:'Aucune commande ce jour-là',allPaid:'Aucun montant à payer',earn:'Gains de livraison du jour',settings:'Paramètres',language:'Langue',when:'Heure de la commande',photo:'Photo de la facture',view:'Voir la facture',close:'Fermer',noPhoto:'Impossible d’enregistrer ou d’ouvrir la photo.',add:'＋ Commande',shops:'Magasins',addShop:'Ajouter',shopHint:'Nom du magasin',shop:'Magasin',noShop:'Sans magasin',allShops:'Tous les magasins',status:'Paiement au magasin',paid:'Payé au magasin',unpaid:'Non payé',all:'Tous les statuts',due:'Non payé aux magasins',title:'Registre des commandes',warn:'Enregistrement impossible. Ouvrez le fichier dans Chrome.',phone:'Numéro du client',place:'Lieu',placeHint:'Commune, quartier',price:'Prix de la commande (DA)',ship:'Prix de livraison (DA)',total:'Prix total',save:'Enregistrer la commande',update:'Enregistrer la modification',search:'Chercher par numéro ou lieu',none:'Aucun résultat',empty:'Aucune commande. Ajoutez la première ci-dessus.',call:'Appeler',edit:'Modifier',del:'Supprimer',sure:'Confirmer ?',order:'Commande',delivery:'Livraison',sum:'Total',cur:'DA'},
+en:{stats:'Statistics',week:'Last 7 days',month:'This month',total2:'All time',count:'Orders',earnings:'Delivery earnings',goods:'Order value',backup:'Backup',export:'Back up',import:'Restore',saved:'Backup file created. Check your downloads.',restored:'Restore done. Orders added: ',badFile:'Could not complete. Check the file.',today:'Today',yesterday:'Yesterday',noDay:'No orders on this day',allPaid:'Nothing left to pay',earn:'Delivery earnings today',settings:'Settings',language:'Language',when:'Order time',photo:'Invoice photo',view:'View invoice',close:'Close',noPhoto:'Could not save or open the photo.',add:'＋ Add order',shops:'Shops',addShop:'Add',shopHint:'Shop name',shop:'Shop',noShop:'No shop',allShops:'All shops',status:'Payment to shop',paid:'Paid to shop',unpaid:'Unpaid',all:'All statuses',due:'Unpaid to shops',title:'Order log',warn:'Could not save. Open the file in Chrome.',phone:'Customer number',place:'Location',placeHint:'Town, district',price:'Order price (DZD)',ship:'Delivery price (DZD)',total:'Total price',save:'Save order',update:'Save changes',search:'Search by number or location',none:'No results',empty:'No orders yet. Add the first one above.',call:'Call',edit:'Edit',del:'Delete',sure:'Confirm delete?',order:'Order',delivery:'Delivery',sum:'Total',cur:'DZD'}};
 let shops=[];
 try{shops=JSON.parse(localStorage.getItem(KEY+'-shops'))||[]}catch(e){}
 const saveShops=()=>{try{localStorage.setItem(KEY+'-shops',JSON.stringify(shops))}catch(e){$('warn').hidden=false}};
@@ -221,14 +241,61 @@ function renderOwed(){
   });
   $('owedList').replaceChildren(...(rows.length?rows:[el('p',t('allPaid'))]));
 }
+let back=0; // عدد الأيام قبل اليوم
+function renderReport(){
+  const now=new Date(), week=new Date(now.getFullYear(),now.getMonth(),now.getDate()-6).getTime();
+  const at=o=>new Date(o.time||o.id);
+  const periods=[['today',o=>at(o).toDateString()===now.toDateString()],['week',o=>at(o)>=week],
+    ['month',o=>at(o).getMonth()===now.getMonth()&&at(o).getFullYear()===now.getFullYear()],['total2',()=>true]];
+  $('reportList').replaceChildren(...periods.map(([name,match])=>{
+    const list=orders.filter(match), box=el('div');
+    box.append(el('b',t(name)));
+    [['count',list.length],['earnings',money(list.reduce((a,o)=>a+o.ship,0))],['goods',money(list.reduce((a,o)=>a+o.price,0))]].forEach(([k,v])=>{
+      const p=el('p');p.append(el('span',t(k)),el('b',String(v)));box.append(p);
+    });
+    return box;
+  }));
+}
+async function exportData(){
+  try{
+    const photos={};
+    for(const o of orders) if(o.photo) photos[o.id]=await idb('readonly',st=>st.get(o.id));
+    const a=el('a');
+    a.href=URL.createObjectURL(new Blob([JSON.stringify({orders,shops,photos})],{type:'application/json'}));
+    a.download='talabiyat-'+new Date().toISOString().slice(0,10)+'.json';
+    document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+    $('msg').textContent=t('saved');
+  }catch(e){$('msg').textContent=t('badFile')}
+}
+// الاسترجاع يضيف الناقص فقط ولا يمسح الموجود
+async function importData(file){
+  try{
+    const data=JSON.parse(await file.text());
+    const valid=o=>o&&Number.isFinite(o.id)&&typeof o.phone==='string'&&typeof o.place==='string'&&Number.isFinite(o.price)&&Number.isFinite(o.ship);
+    if(!Array.isArray(data.orders)||!data.orders.every(valid))throw 0;
+    const have=new Set(orders.map(o=>o.id)), added=data.orders.filter(o=>!have.has(o.id));
+    for(const o of added) if(o.photo&&data.photos?.[o.id]) await idb('readwrite',st=>st.put(data.photos[o.id],o.id));
+    const merged=[...orders,...added].sort((a,b)=>(b.time||b.id)-(a.time||a.id));
+    localStorage.setItem(KEY,JSON.stringify(merged));
+    orders=merged;
+    shops=[...new Set([...shops,...(data.shops||[]).filter(n=>typeof n==='string')])];
+    saveShops();fillShops();render();
+    $('msg').textContent=t('restored')+added.length;
+  }catch(e){$('msg').textContent=t('badFile')}
+}
 function render(){
   const q=$('search').value.trim().toLowerCase(), box=$('list');
   box.textContent='';
-  const found=orders.filter(o=>(o.phone+' '+o.place).toLowerCase().includes(q)&&($('fShop').value==='*'||o.shop===$('fShop').value)&&($('fPaid').value==='all'||(o.paid?'1':'')===$('fPaid').value));
+  const day=new Date();day.setDate(day.getDate()-back);
+  const date=day.toLocaleDateString(lang==='ar'?'ar-DZ':lang,{weekday:'short',day:'numeric',month:'numeric'});
+  $('dayName').textContent=q?t('all'):(back<2?t(back?'yesterday':'today')+' · ':'')+date;
+  $('newer').disabled=!back;
+  const found=orders.filter(o=>(q||new Date(o.time||o.id).toDateString()===day.toDateString())&&(o.phone+' '+o.place).toLowerCase().includes(q)&&($('fShop').value==='*'||o.shop===$('fShop').value)&&($('fPaid').value==='all'||(o.paid?'1':'')===$('fPaid').value));
   $('due').textContent=money(orders.filter(o=>!o.paid).reduce((a,o)=>a+o.price,0));
   const today=new Date().toDateString();
   $('earn').textContent=money(orders.filter(o=>new Date(o.time||o.id).toDateString()===today).reduce((a,o)=>a+o.ship,0));
-  if(!found.length) box.append(el('p',t(orders.length?'none':'empty')));
+  if(!found.length) box.append(el('p',t(!orders.length?'empty':q?'none':'noDay')));
   found.forEach(o=>{
     const card=el('div','',o.paid?'order ok':'order'), num=el('b',o.phone);
     num.dir='ltr';
@@ -277,22 +344,40 @@ $('f').onsubmit=async e=>{
   }
   $('save').disabled=false;
   orders=editing?orders.map(x=>x.id===editing?o:x):[o,...orders];
-  persist();reset();fillShops();render();
+  persist();if(!editing)back=0;reset();fillShops();render();
 };
 $('search').oninput=$('fShop').onchange=$('fPaid').onchange=render;
 $('add').onclick=()=>{if($('f').hidden){$('f').hidden=false;$('phone').focus()}else reset()};
 // عند فتح نافذة يُعطّل كل ما خلفها
 const lock=()=>{
-  const top=[$('view'),$('f'),$('settings'),$('owed')].find(m=>!m.hidden);
+  const top=[$('view'),$('f'),$('settings'),$('owed'),$('report')].find(m=>!m.hidden);
   [...document.body.children].forEach(e=>e.inert=!!top&&e!==top);
-  $('blur').hidden=$('f').hidden&&$('settings').hidden&&$('owed').hidden;
+  $('blur').hidden=$('f').hidden&&$('settings').hidden&&$('owed').hidden&&$('report').hidden;
 };
 const watch=new MutationObserver(lock);
-[$('view'),$('f'),$('settings'),$('owed')].forEach(m=>watch.observe(m,{attributes:true,attributeFilter:['hidden']}));
+[$('view'),$('f'),$('settings'),$('owed'),$('report')].forEach(m=>watch.observe(m,{attributes:true,attributeFilter:['hidden']}));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 $('dueCard').onclick=()=>{renderOwed();$('owed').hidden=false};
 $('dueCard').onkeydown=e=>{if(e.key==='Enter')$('dueCard').click()};
 $('owedClose').onclick=()=>$('owed').hidden=true;
+const move=d=>{back=Math.max(0,back+d);render()};
+$('older').onclick=()=>move(1);
+$('newer').onclick=()=>move(-1);
+let sx=null,sy=0;
+[$('list'),$('dayBar')].forEach(a=>{
+  a.addEventListener('touchstart',e=>{sx=e.touches.length===1?e.touches[0].clientX:null;sy=e.touches[0].clientY},{passive:true});
+  a.addEventListener('touchend',e=>{
+    if(sx===null)return;
+    const dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy;
+    sx=null;
+    if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy))move(dx>0?1:-1);
+  });
+});
+$('chart').onclick=()=>{renderReport();$('report').hidden=false};
+$('reportClose').onclick=()=>$('report').hidden=true;
+$('export').onclick=exportData;
+$('import').onclick=()=>$('backupFile').click();
+$('backupFile').onchange=async()=>{const f=$('backupFile').files[0];if(f)await importData(f);$('backupFile').value=''};
 $('cancel').onclick=reset;
 $('photo').onchange=()=>$('camIcon').textContent=$('photo').files[0]?'✅':'📷';
 $('close').onclick=()=>$('view').hidden=true;
