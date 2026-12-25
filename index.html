@@ -307,6 +307,8 @@ function renderOwed(){
   });
   $('owedList').replaceChildren(...(rows.length?rows:[el('p',t('allPaid'))]));
 }
+// الطلبية الجديدة تأخذ تاريخ اليوم المعروض مع الساعة الحالية
+const viewedTime=()=>{const d=new Date();d.setDate(d.getDate()-back);return d.getTime()};
 let back=0; // عدد الأيام قبل اليوم
 const total=(list,k)=>list.reduce((a,o)=>a+o[k],0);
 function reportBox(title,rows){
@@ -458,7 +460,7 @@ function render(){
 function reset(){editing=null;$('f').reset();$('known').textContent='';$('camIcon').textContent='📷';$('f').hidden=true;$('save').textContent=t('save');sum()}
 $('f').onsubmit=async e=>{
   e.preventDefault();
-  const o={id:editing||Date.now(),phone:$('phone').value.trim(),place:$('place').value.trim(),price:+$('price').value,ship:+$('ship').value,shop:$('shop').value,paid:!!orders.find(x=>x.id===editing)?.paid,time:orders.find(x=>x.id===editing)?.time||editing||Date.now(),photo:!!orders.find(x=>x.id===editing)?.photo};
+  const o={id:editing||Date.now(),phone:$('phone').value.trim(),place:$('place').value.trim(),price:+$('price').value,ship:+$('ship').value,shop:$('shop').value,paid:!!orders.find(x=>x.id===editing)?.paid,time:orders.find(x=>x.id===editing)?.time||editing||viewedTime(),photo:!!orders.find(x=>x.id===editing)?.photo};
   const file=$('photo').files[0];
   $('save').disabled=true;
   if(file){
@@ -467,7 +469,7 @@ $('f').onsubmit=async e=>{
   }
   $('save').disabled=false;
   orders=editing?orders.map(x=>x.id===editing?o:x):[o,...orders];
-  persist();if(!editing)back=0;reset();fillShops();render();
+  persist();reset();fillShops();render();
 };
 $('search').oninput=$('fShop').onchange=$('fPaid').onchange=render;
 $('add').onclick=()=>{if($('f').hidden){$('f').hidden=false;}else reset()};
