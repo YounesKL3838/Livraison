@@ -146,6 +146,15 @@ body.locked>:not(#f):not(#view):not(#settings):not(#owed):not(#report):not(#blur
 .order .actions .paid{flex:1;font-size:.78rem}
 #stats div{padding:7px 10px;border-radius:12px;font-size:.74rem}
 #stats b{font-size:1.05rem}
+.order{padding:12px;margin-top:9px;border-radius:14px}
+.order b{font-size:1.15rem}
+.order small{font-size:.82rem}
+.order p,.order p:last-of-type{font-size:.9rem;margin:2px 0}
+.order .actions{margin-top:8px}
+.order .actions>*{min-width:42px;min-height:42px;font-size:1rem}
+.order .actions .call{flex:1}
+.order .actions .paid{flex:none;font-size:.8rem}
+.order .actions .paid{width:48px;font-size:1.15rem}
 </style>
 </head>
 <body>
@@ -359,7 +368,7 @@ function render(){
   found.forEach(o=>{
     const card=el('div','',o.paid?'order ok':'order'), num=el('b',o.phone);
     num.dir='ltr';
-    const call=el('a','📞','call');
+    const call=el('a','📞 '+t('call'),'call');
     call.setAttribute('aria-label',t('call'));
     call.href='tel:'+o.phone.replace(/[^\d+]/g,'');
     const edit=el('button','✏️','ghost'), del=el('button','🗑️','ghost del');
@@ -376,13 +385,14 @@ function render(){
     };
     const actions=el('div','','actions');
     actions.append(call,edit,del);
-    const pay=el('button',t(o.paid?'paid':'unpaid'),o.paid?'paid on':'paid');
+    const pay=el('button',o.paid?'✓':'💵',o.paid?'paid on':'paid');
+    pay.setAttribute('aria-label',t(o.paid?'paid':'unpaid'));
     pay.onclick=()=>{o.paid=!o.paid;persist();render()};
     const head=el('div','','line'), when=new Date(o.time||o.id);
     head.append(num,el('small',when.toLocaleTimeString('fr-DZ',{hour:'2-digit',minute:'2-digit'})));
     const money2=el('div','','line');
     money2.append(el('b',money(o.price+o.ship)),el('small',money(o.price)+' + '+money(o.ship)));
-    actions.prepend(pay);
+    call.after(pay);
     card.append(head,el('p','📍 '+o.place+' · 🏪 '+(o.shop||t('noShop'))),money2,actions);
     if(o.photo){
       const bill=el('button','🧾','ghost');
