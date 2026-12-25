@@ -156,7 +156,10 @@ body.locked>:not(#f):not(#view):not(#settings):not(#owed):not(#report):not(#blur
 .order .actions .call{flex:1}
 .order .actions .paid{flex:none;font-size:.8rem}
 .order .actions .paid{width:48px;font-size:1.15rem}
-*{-webkit-tap-highlight-color:transparent}
+header,body>.row,#search,#due,#stats{animation:up .45s ease both}
+.order{animation:up .4s ease backwards}
+#add{animation:pop .35s ease}
+@media(prefers-reduced-motion:reduce){header,#search,#due,#stats,.order,#add{animation:none}}
 </style>
 </head>
 <body>
