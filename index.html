@@ -576,10 +576,10 @@ function render(){
   box.append(...bought.map(loanCard));
 }
 let picked=null;
-function reset(){picked=null;$('camBox').classList.remove('done');editing=null;$('f').reset();scanId++;billTime=0;$('scanMsg').textContent='';$('phoneSug').replaceChildren();$('placeSug').replaceChildren();$('known').textContent='';$('f').hidden=true;$('save').textContent=t('save');sum()}
+function reset(){picked=null;$('camBox').classList.remove('done');editing=null;$('f').reset();scanId++;$('scanMsg').textContent='';$('phoneSug').replaceChildren();$('placeSug').replaceChildren();$('known').textContent='';$('f').hidden=true;$('save').textContent=t('save');sum()}
 $('f').onsubmit=async e=>{
   e.preventDefault();
-  const o={id:editing||Date.now(),phone:$('phone').value.trim(),place:$('place').value.trim(),price:+$('price').value,ship:+$('ship').value,shop:$('shop').value,paid:!!orders.find(x=>x.id===editing)?.paid,time:orders.find(x=>x.id===editing)?.time||editing||billTime||viewedTime(),photo:!!orders.find(x=>x.id===editing)?.photo};
+  const o={id:editing||Date.now(),phone:$('phone').value.trim(),place:$('place').value.trim(),price:+$('price').value,ship:+$('ship').value,shop:$('shop').value,paid:!!orders.find(x=>x.id===editing)?.paid,time:orders.find(x=>x.id===editing)?.time||editing||viewedTime(),photo:!!orders.find(x=>x.id===editing)?.photo};
   const file=picked;
   $('save').disabled=true;
   if(file){
@@ -762,11 +762,9 @@ function parseBill(text){
   const line=(text.match(/livraison[^\n]*/i)||[''])[0], nums=line.match(/\d+(?:[.,]\d+)?/g);
   const ship=nums?Number(nums[nums.length-1].replace(',','.')):'';
   const price=total?total-(ship||0):0;
-  const d=text.match(/(\d{2})\/(\d{2})\/(\d{4})\D{1,8}(\d{2}):(\d{2})/);
-  const time=d?new Date(+d[3],d[2]-1,+d[1],+d[4],+d[5]).getTime():0;
   const flat=v=>v.toLowerCase().replace(/[^a-z\u0621-\u064a0-9]/g,'');
   const shop=shops.find(n=>flat(n).length>2&&flat(text).includes(flat(n)))||(/antica/i.test(text)?(shops.find(n=>/antica/i.test(n))||"L'Antica Forno"):'');
-  return {phone,place,price,ship,time,shop};
+  return {phone,place,price,ship,shop};
 }
 // تكبير الصورة وإزالة الظلال قبل القراءة حتى يظهر الخط الصغير
 const prepare=file=>new Promise((ok,no)=>{
@@ -790,7 +788,7 @@ const prepare=file=>new Promise((ok,no)=>{
   };
   img.src=url;
 });
-let ocr=null, billTime=0, scanId=0;
+let ocr=null, scanId=0;
 const loadOcr=()=>ocr||(ocr=new Promise((ok,no)=>{
   const el2=document.createElement('script');
   el2.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
@@ -818,9 +816,8 @@ async function scanBill(file){
     // ما لم يُكتب في الفاتورة يبقى فارغاً
     $('place').value=b.place;$('ship').value=b.ship;autoPlace=autoShip='';
     $('phoneSug').replaceChildren();$('placeSug').replaceChildren();
-    billTime=b.time&&b.time<=Date.now()?b.time:0;
     sum();
-    $('scanMsg').textContent=t('scanned')+(b.ship===''?' · '+t('noShip'):'')+(billTime?' · '+new Date(billTime).toLocaleDateString('fr-DZ'):'');
+    $('scanMsg').textContent=t('scanned')+(b.ship===''?' · '+t('noShip'):'');
   }catch(e){if(id===scanId)$('scanMsg').textContent=t('scanFail')}
 }
 // صورة من الكاميرا أو من المعرض، وآخر اختيار هو المعتمد
