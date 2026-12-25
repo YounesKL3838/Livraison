@@ -196,6 +196,7 @@ header button{padding:6px 8px}
 #debtList{display:block;margin-bottom:10px}
 #debtList p{display:flex;justify-content:space-between;gap:8px;margin:0 0 5px;padding:8px 12px;border:1px solid var(--line);border-radius:12px}
 #debtList b{color:#22c55e}
+.order.loan .actions .paid{flex:1;width:auto;font-size:.95rem}
 </style>
 </head>
 <body>
@@ -255,7 +256,7 @@ header button{padding:6px 8px}
   <button type="button" class="x" id="loansClose" aria-label="Close">✕</button>
   <h2 data-t="debts"></h2>
   <div id="debtList"></div>
-  <form id="lf"><select id="lShop" style="margin-bottom:8px"></select><input id="lAmount" type="number" min="1" step="any" inputmode="decimal" required style="margin-bottom:8px"><input id="lShip" type="number" min="0" step="any" inputmode="decimal" style="margin-bottom:8px"><input id="lNote" style="margin-bottom:8px"><button class="save" data-t="addShop"></button></form>
+  <form id="lf"><select id="lShop" style="margin-bottom:8px"></select><input id="lAmount" type="number" min="1" step="any" inputmode="decimal" required style="margin-bottom:8px"><input id="lShip" type="number" min="0" step="any" inputmode="decimal" style="margin-bottom:8px"><input id="lNote" style="margin-bottom:8px"><button class="save" id="lSave" data-t="addShop"></button></form>
   <div id="loanList"></div>
 </div>
 <div id="report" hidden>
@@ -454,9 +455,9 @@ function renderDebts(){
   $('debtList').replaceChildren(...chips);
 }
 let editingLoan=null;
-const resetLoan=()=>{editingLoan=null;$('lf').reset()};
+const resetLoan=()=>{editingLoan=null;$('lf').reset();$('lSave').textContent=t('addShop')};
 function loanCard(x){
-  const box=el('div','',x.paid?'order ok':'order'), head=el('div','','line'), actions=el('div','','actions');
+  const box=el('div','',x.paid?'order loan ok':'order loan'), head=el('div','','line'), actions=el('div','','actions');
   head.append(el('b','🛒 '+(x.shop||t('noShop'))),el('b',money(x.amount+(x.ship||0))));
   const info=(x.note?x.note+' · ':'')+t('delivery')+': '+money(x.ship||0)+' · '+new Date(x.time||x.id).toLocaleDateString('fr-DZ');
   const pay=el('button',x.paid?'✓ '+t('gotPaid'):t('paidMe'),x.paid?'paid on':'paid');
@@ -465,7 +466,7 @@ function loanCard(x){
   const change=()=>{saveLoans();renderLoans();render()};
   pay.onclick=()=>{x.paid=!x.paid;change()};
   edit.onclick=()=>{
-    renderLoans();$('loans').hidden=false;editingLoan=x.id;
+    renderLoans();$('loans').hidden=false;editingLoan=x.id;$('lSave').textContent=t('update');
     $('lShop').value=x.shop;$('lAmount').value=x.amount;$('lShip').value=x.ship||0;$('lNote').value=x.note||'';
     $('loans').scrollTop=0;
   };
@@ -572,13 +573,13 @@ $('add').onclick=()=>{if($('f').hidden){
   if(orders.length)$('shop').value=orders.reduce((a,o)=>o.id>a.id?o:a).shop||'';}else reset()};
 // عند فتح نافذة يُعطّل كل ما خلفها
 const lock=()=>{
-  const top=[$('view'),$('f'),$('settings'),$('owed'),$('report')].find(m=>!m.hidden);
+  const top=[$('view'),$('f'),$('settings'),$('owed'),$('report'),$('loans')].find(m=>!m.hidden);
   [...document.body.children].forEach(e=>e.inert=!!top&&e!==top&&e.id!=='blur');
   document.body.classList.toggle('locked',!!top);
   $('blur').hidden=$('f').hidden&&$('settings').hidden&&$('owed').hidden&&$('report').hidden&&$('loans').hidden;
 };
 const watch=new MutationObserver(lock);
-[$('view'),$('f'),$('settings'),$('owed'),$('report')].forEach(m=>watch.observe(m,{attributes:true,attributeFilter:['hidden']}));
+[$('view'),$('f'),$('settings'),$('owed'),$('report'),$('loans')].forEach(m=>watch.observe(m,{attributes:true,attributeFilter:['hidden']}));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 $('dueCard').onclick=()=>{renderOwed();$('owed').hidden=false};
 $('dueCard').onkeydown=e=>{if(e.key==='Enter')$('dueCard').click()};
@@ -645,7 +646,7 @@ $('phone').addEventListener('input',()=>{
 });
 // منع تمرير الخلفية على الهواتف التي تتجاهل overflow
 document.addEventListener('touchmove',e=>{
-  const top=[$('view'),$('f'),$('settings'),$('owed'),$('report')].find(m=>!m.hidden);
+  const top=[$('view'),$('f'),$('settings'),$('owed'),$('report'),$('loans')].find(m=>!m.hidden);
   if(top&&!top.contains(e.target))e.preventDefault();
 },{passive:false});
 $('pickDay').onclick=()=>{try{$('pickDay').showPicker()}catch(e){}};
@@ -702,7 +703,7 @@ $('lf').onsubmit=e=>{
   const old=loans.find(x=>x.id===editingLoan);
   if(old)Object.assign(old,data);
   else loans.push({id:Date.now(),time:viewedTime(),...data,paid:false});
-  editingLoan=null;
+  editingLoan=null;$('lSave').textContent=t('addShop');
   saveLoans();$('lAmount').value=$('lShip').value=$('lNote').value='';renderLoans();render();
 };
 $('loansBtn').onclick=()=>{renderLoans();$('loans').hidden=false};
