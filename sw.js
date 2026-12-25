@@ -1,4 +1,4 @@
-const C='talabiyat-v19';
+const C='talabiyat-v21';
 const F=['./','index.html','manifest.json','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 // النسخة المخزنة أولاً لفتح فوري، والتحديث في الخلفية
