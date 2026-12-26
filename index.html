@@ -99,9 +99,9 @@ body:has(#view:not([hidden])){overflow:hidden}
 body{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 #add{position:fixed;z-index:5;inset-inline-end:max(18px,calc(50% - 222px));bottom:calc(20px + env(safe-area-inset-bottom));width:60px;height:60px;padding:0;border-radius:50%;background:var(--main);color:#fff;font-size:2.2rem;line-height:1;box-shadow:0 6px 18px #ef444466}
 #gear{background:var(--field);padding:6px 10px;font-size:1.1rem}
-#settings,#owed,#report,#loans{position:fixed;z-index:10;left:10px;right:10px;top:50%;translate:0 -50%;max-width:460px;margin:0 auto;max-height:90%;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;animation:sheet .35s cubic-bezier(.2,.8,.2,1)}
-#settings .x,#owed .x,#report .x,#loans .x{display:block;width:40px;height:40px;padding:0;margin-inline-start:auto;border-radius:50%;background:#333;color:#fff}
-#settings h2,#settings h3,#owed h2,#report h2,#loans h2{margin:6px 0 8px;font-size:1.05rem}
+#settings,#owed,#report,#loans,#costs{position:fixed;z-index:10;left:10px;right:10px;top:50%;translate:0 -50%;max-width:460px;margin:0 auto;max-height:90%;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;animation:sheet .35s cubic-bezier(.2,.8,.2,1)}
+#settings .x,#owed .x,#report .x,#loans .x,#costs .x{display:block;width:40px;height:40px;padding:0;margin-inline-start:auto;border-radius:50%;background:#333;color:#fff}
+#settings h2,#settings h3,#owed h2,#report h2,#loans h2,#costs h2{margin:6px 0 8px;font-size:1.05rem}
 .set{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .set button{background:var(--field);color:var(--ink)}
 body:has(#settings:not([hidden])){overflow:hidden}
@@ -128,9 +128,9 @@ body:has(#report:not([hidden])){overflow:hidden}
 #owedList div{margin-top:8px}
 #owedList .paid{margin-top:4px}
 .xrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;overflow-wrap:anywhere}
-body.locked>:not(#f):not(#view):not(#settings):not(#owed):not(#report):not(#loans):not(#blur){pointer-events:none;user-select:none}
+body.locked>:not(#f):not(#view):not(#settings):not(#owed):not(#report):not(#loans):not(#costs):not(#blur){pointer-events:none;user-select:none}
 #blur{touch-action:none}
-#f,#settings,#owed,#report,#loans{overscroll-behavior:contain}
+#f,#settings,#owed,#report,#loans,#costs{overscroll-behavior:contain}
 @keyframes ride{from{opacity:0;transform:translateX(120px) scale(.6)}}
 @keyframes gone{to{opacity:0;visibility:hidden}}
 .pick{position:relative;flex:1;padding:8px;border-radius:10px;background:var(--field);cursor:pointer}
@@ -215,12 +215,18 @@ header button{padding:6px 8px}
 #f .cam{display:block;margin-bottom:2px}
 .gal{position:relative;display:block;text-align:center;text-decoration:underline;font-size:.82rem;padding:6px;margin-bottom:8px;cursor:pointer}
 .gal input{position:absolute;inset:0;height:100%;margin:0;opacity:0}
+#scanBtn{width:100%;background:var(--field);color:var(--ink);border:1px solid var(--line);margin-bottom:8px}
+#costsBtn{background:var(--field);font-size:1.1rem}
+header{gap:6px}
+header h1{font-size:1.05rem;white-space:nowrap}
+header button{padding:6px 7px}
+body:has(#costs:not([hidden])){overflow:hidden}
 </style>
 </head>
 <body>
 <header>
 <h1 data-t="title"></h1>
-<span><button type="button" id="loansBtn" aria-label="Debts">🏪</button> <button type="button" id="findBtn" aria-label="Search">🔍</button> <button type="button" id="chart" aria-label="Stats">📊</button> <button type="button" id="gear" aria-label="Settings">⚙️</button></span>
+<span><button type="button" id="loansBtn" aria-label="Debts">🏪</button> <button type="button" id="costsBtn" aria-label="Expenses">💸</button> <button type="button" id="findBtn" aria-label="Search">🔍</button> <button type="button" id="chart" aria-label="Stats">📊</button> <button type="button" id="gear" aria-label="Settings">⚙️</button></span>
 </header>
 <div id="stats">
   <div class="due" id="dueCard" role="button" tabindex="0"><span data-t="due"></span><b id="due"></b></div>
@@ -242,6 +248,7 @@ header button{padding:6px 8px}
   <div class="total"><span data-t="total"></span><span id="total"></span></div>
   <label class="cam" id="camBox"><svg class="ic" viewBox="0 0 48 40" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M17 2h14c1.6 0 2.6.8 3.4 2.1L36.3 7H40a6 6 0 0 1 6 6v19a6 6 0 0 1-6 6H8a6 6 0 0 1-6-6V13a6 6 0 0 1 6-6h3.7l1.9-2.9C14.4 2.800 15.4 2 17 2Zm7 10a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 3.5a6.500 6.500 0 1 1 0 13 6.500 6.500 0 0 1 0-13Z"/><circle cx="39" cy="14" r="2.2" fill="#000"/></svg><svg class="ok" viewBox="0 0 48 40" aria-hidden="true"><path fill="none" stroke="#22c55e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M11 21l9 9 18-20"/></svg><span data-t="photo"></span><input id="photo" type="file" accept="image/*" capture="environment"></label>
   <label class="gal"><span data-t="gallery"></span><input id="gallery" type="file" accept="image/*"></label>
+  <button type="button" id="scanBtn" data-t="readBill"></button>
   <p id="scanMsg" role="status"></p>
   <button class="save" id="save"></button>
 </form>
@@ -286,13 +293,16 @@ header button{padding:6px 8px}
   <form id="lf"><select id="lShop" style="margin-bottom:8px"></select><input id="lAmount" type="number" min="1" step="any" inputmode="decimal" required style="margin-bottom:8px"><input id="lShip" type="number" min="0" step="any" inputmode="decimal" style="margin-bottom:8px"><input id="lNote" style="margin-bottom:8px"><button class="save" id="lSave" data-t="addShop"></button></form>
   <div id="loanList"></div>
 </div>
+<div id="costs" hidden>
+  <button type="button" class="x" id="costsClose" aria-label="Close">✕</button>
+  <h2 data-t="expenses"></h2>
+  <form id="xf" class="row" style="padding:0;border:0;box-shadow:none"><input id="xAmount" type="number" min="1" step="any" inputmode="decimal" required style="margin:0"><input id="xNote" style="margin:0"><button data-t="addShop"></button></form>
+  <div id="xList"></div>
+</div>
 <div id="report" hidden>
   <button type="button" class="x" id="reportClose" aria-label="Close">✕</button>
   <h2 data-t="stats"></h2>
   <div id="reportList"></div>
-  <h2 data-t="expenses"></h2>
-  <form id="xf" class="row" style="padding:0;border:0;box-shadow:none"><input id="xAmount" type="number" min="1" step="any" inputmode="decimal" required style="margin:0"><input id="xNote" style="margin:0"><button data-t="addShop"></button></form>
-  <div id="xList"></div>
 </div>
 <div id="view" hidden><button type="button" id="close" aria-label="Close">✕</button><img id="img" alt=""></div>
 <script>
@@ -301,9 +311,9 @@ const $=id=>document.getElementById(id), KEY='talabiyat';
 let orders=[], editing=null;
 try{orders=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){$('warn').hidden=false}
 const T={
-ar:{invoice:'صورة الفاتورة',noShip:'لم أجد سعر التوصيل',gallery:'من المعرض',scanning:'⏳ جارٍ قراءة الفاتورة...',scanned:'✅ راجع البيانات قبل الحفظ',scanFail:'تعذّرت القراءة، أدخل البيانات يدوياً.',warnDay:'تنبيه: ستُضاف الطلبية بتاريخ ',goToday:'إضافتها بتاريخ اليوم',goOn:'متابعة بهذا التاريخ',noAdd:'إلغاء',gotPaid:'دفع المحل',debts:'محلات عليها دين لك',bought:'ماذا اشتريت؟',paidMe:'دفع لي',addBuy:'إضافة مشتريات',hard:'🔄 تحديث جذري',offline:'اتصل بالإنترنت ثم أعد المحاولة.',chart7:'مدخول التوصيل، آخر 7 أيام',avg:'متوسط التوصيل للطلبية',topShop:'أكثر محل',topPlace:'أكثر مكان',expenses:'مصاريف اليوم',amount:'المبلغ',noteHint:'بنزين، عطل...',spent:'المصاريف',net:'الربح الصافي',cash:'المبلغ الذي معك (اليوم)',collected:'حصّلته من الزبائن',forShops:'للمحلات',mine:'لك',withMe:'المتبقي معك',payShop:'دفعت للمحل',known:'زبون سابق، عدد طلبياته: ',stats:'الإحصائيات',week:'آخر 7 أيام',month:'هذا الشهر',total2:'الكل',count:'عدد الطلبيات',earnings:'مدخول التوصيل',goods:'قيمة الطلبيات',backup:'النسخ الاحتياطي',export:'حفظ نسخة',import:'استرجاع',saved:'تم إنشاء ملف النسخة. تأكد من وجوده في التنزيلات.',restored:'تم الاسترجاع. طلبيات مضافة: ',badFile:'تعذّر إتمام العملية. تحقق من الملف.',today:'اليوم',yesterday:'البارحة',noDay:'لا توجد طلبيات في هذا اليوم',allPaid:'لا يوجد مبلغ غير مدفوع',earn:'مدخول التوصيل',settings:'الإعدادات',language:'اللغة',when:'وقت الطلبية',photo:'تصوير الفاتورة',view:'عرض الفاتورة',close:'إغلاق',noPhoto:'تعذّر حفظ الصورة أو فتحها.',add:'＋ إضافة طلبية',shops:'المحلات',addShop:'إضافة',shopHint:'اسم المحل',shop:'المحل',noShop:'بدون محل',allShops:'كل المحلات',status:'الدفع للمحل',paid:'مدفوع للمحل',unpaid:'غير مدفوع',all:'كل الحالات',due:'غير مدفوع للمحلات',title:'Y-Delivery',warn:'تعذّر الحفظ على هذا المتصفح. افتح الملف في Chrome.',phone:'رقم الزبون',place:'المكان',placeHint:'البلدية، الحي',price:'سعر الطلبية (دج)',ship:'سعر التوصيل (دج)',total:'السعر الإجمالي',save:'حفظ الطلبية',update:'حفظ التعديل',search:'ابحث بالرقم أو المكان',none:'لا توجد نتيجة',empty:'لا توجد طلبيات بعد. أضف أول طلبية من الأعلى.',call:'اتصل',edit:'تعديل',del:'حذف',sure:'تأكيد الحذف؟',order:'الطلبية',delivery:'التوصيل',sum:'الإجمالي',cur:'دج'},
-fr:{invoice:'Photo de la facture',noShip:'livraison non trouvée',gallery:'Depuis la galerie',scanning:'⏳ Lecture de la facture…',scanned:'✅ Vérifiez avant d’enregistrer',scanFail:'Lecture impossible, saisissez à la main.',warnDay:'Attention : la commande sera datée du ',goToday:'Dater d’aujourd’hui',goOn:'Garder cette date',noAdd:'Annuler',gotPaid:'Remboursé',debts:'Magasins qui vous doivent',bought:'Qu’avez-vous acheté ?',paidMe:'Il m’a payé',addBuy:'Ajouter un achat',hard:'🔄 Mise à jour complète',offline:'Connectez-vous à Internet puis réessayez.',chart7:'Gains des 7 derniers jours',avg:'Livraison moyenne',topShop:'Magasin principal',topPlace:'Lieu principal',expenses:'Dépenses du jour',amount:'Montant',noteHint:'Carburant, panne…',spent:'Dépenses',net:'Bénéfice net',cash:'Argent sur vous (aujourd’hui)',collected:'Encaissé des clients',forShops:'Aux magasins',mine:'Pour vous',withMe:'Reste sur vous',payShop:'Payé au magasin',known:'Client connu, commandes : ',stats:'Statistiques',week:'7 derniers jours',month:'Ce mois',total2:'Tout',count:'Commandes',earnings:'Gains de livraison',goods:'Valeur des commandes',backup:'Sauvegarde',export:'Sauvegarder',import:'Restaurer',saved:'Fichier créé. Vérifiez vos téléchargements.',restored:'Restauration terminée. Commandes ajoutées : ',badFile:'Opération impossible. Vérifiez le fichier.',today:'Aujourd’hui',yesterday:'Hier',noDay:'Aucune commande ce jour-là',allPaid:'Aucun montant à payer',earn:'Gains de livraison',settings:'Paramètres',language:'Langue',when:'Heure de la commande',photo:'Photo de la facture',view:'Voir la facture',close:'Fermer',noPhoto:'Impossible d’enregistrer ou d’ouvrir la photo.',add:'＋ Commande',shops:'Magasins',addShop:'Ajouter',shopHint:'Nom du magasin',shop:'Magasin',noShop:'Sans magasin',allShops:'Tous les magasins',status:'Paiement au magasin',paid:'Payé au magasin',unpaid:'Non payé',all:'Tous les statuts',due:'Non payé aux magasins',title:'Y-Delivery',warn:'Enregistrement impossible. Ouvrez le fichier dans Chrome.',phone:'Numéro du client',place:'Lieu',placeHint:'Commune, quartier',price:'Prix de la commande (DA)',ship:'Prix de livraison (DA)',total:'Prix total',save:'Enregistrer la commande',update:'Enregistrer la modification',search:'Chercher par numéro ou lieu',none:'Aucun résultat',empty:'Aucune commande. Ajoutez la première ci-dessus.',call:'Appeler',edit:'Modifier',del:'Supprimer',sure:'Confirmer ?',order:'Commande',delivery:'Livraison',sum:'Total',cur:'DA'},
-en:{invoice:'Invoice photo',noShip:'no delivery line found',gallery:'From gallery',scanning:'⏳ Reading invoice…',scanned:'✅ Check before saving',scanFail:'Could not read it, type the details.',warnDay:'Warning: this order will be dated ',goToday:'Use today’s date',goOn:'Keep this date',noAdd:'Cancel',gotPaid:'Repaid',debts:'Shops that owe you',bought:'What did you buy?',paidMe:'Paid me',addBuy:'Add purchase',hard:'🔄 Force update',offline:'Connect to the internet and try again.',chart7:'Earnings, last 7 days',avg:'Average delivery fee',topShop:'Top shop',topPlace:'Top place',expenses:'Today’s expenses',amount:'Amount',noteHint:'Fuel, repairs…',spent:'Expenses',net:'Net profit',cash:'Cash with you (today)',collected:'Collected from customers',forShops:'For shops',mine:'Yours',withMe:'Left with you',payShop:'Paid the shop',known:'Returning customer, orders: ',stats:'Statistics',week:'Last 7 days',month:'This month',total2:'All time',count:'Orders',earnings:'Delivery earnings',goods:'Order value',backup:'Backup',export:'Back up',import:'Restore',saved:'Backup file created. Check your downloads.',restored:'Restore done. Orders added: ',badFile:'Could not complete. Check the file.',today:'Today',yesterday:'Yesterday',noDay:'No orders on this day',allPaid:'Nothing left to pay',earn:'Delivery earnings',settings:'Settings',language:'Language',when:'Order time',photo:'Invoice photo',view:'View invoice',close:'Close',noPhoto:'Could not save or open the photo.',add:'＋ Add order',shops:'Shops',addShop:'Add',shopHint:'Shop name',shop:'Shop',noShop:'No shop',allShops:'All shops',status:'Payment to shop',paid:'Paid to shop',unpaid:'Unpaid',all:'All statuses',due:'Unpaid to shops',title:'Y-Delivery',warn:'Could not save. Open the file in Chrome.',phone:'Customer number',place:'Location',placeHint:'Town, district',price:'Order price (DZD)',ship:'Delivery price (DZD)',total:'Total price',save:'Save order',update:'Save changes',search:'Search by number or location',none:'No results',empty:'No orders yet. Add the first one above.',call:'Call',edit:'Edit',del:'Delete',sure:'Confirm delete?',order:'Order',delivery:'Delivery',sum:'Total',cur:'DZD'}};
+ar:{readBill:'📄 قراءة الفاتورة',noImg:'صوّر الفاتورة أو اخترها من المعرض أولاً.',invoice:'صورة الفاتورة',noShip:'لم أجد سعر التوصيل',gallery:'من المعرض',scanning:'⏳ جارٍ قراءة الفاتورة...',scanned:'✅ راجع البيانات قبل الحفظ',scanFail:'تعذّرت القراءة، أدخل البيانات يدوياً.',warnDay:'تنبيه: ستُضاف الطلبية بتاريخ ',goToday:'إضافتها بتاريخ اليوم',goOn:'متابعة بهذا التاريخ',noAdd:'إلغاء',gotPaid:'دفع المحل',debts:'محلات عليها دين لك',bought:'ماذا اشتريت؟',paidMe:'دفع لي',addBuy:'إضافة مشتريات',hard:'🔄 تحديث جذري',offline:'اتصل بالإنترنت ثم أعد المحاولة.',chart7:'مدخول التوصيل، آخر 7 أيام',avg:'متوسط التوصيل للطلبية',topShop:'أكثر محل',topPlace:'أكثر مكان',expenses:'مصاريف اليوم',amount:'المبلغ',noteHint:'بنزين، عطل...',spent:'المصاريف',net:'الربح الصافي',cash:'المبلغ الذي معك (اليوم)',collected:'حصّلته من الزبائن',forShops:'للمحلات',mine:'لك',withMe:'المتبقي معك',payShop:'دفعت للمحل',known:'زبون سابق، عدد طلبياته: ',stats:'الإحصائيات',week:'آخر 7 أيام',month:'هذا الشهر',total2:'الكل',count:'عدد الطلبيات',earnings:'مدخول التوصيل',goods:'قيمة الطلبيات',backup:'النسخ الاحتياطي',export:'حفظ نسخة',import:'استرجاع',saved:'تم إنشاء ملف النسخة. تأكد من وجوده في التنزيلات.',restored:'تم الاسترجاع. طلبيات مضافة: ',badFile:'تعذّر إتمام العملية. تحقق من الملف.',today:'اليوم',yesterday:'البارحة',noDay:'لا توجد طلبيات في هذا اليوم',allPaid:'لا يوجد مبلغ غير مدفوع',earn:'مدخول التوصيل',settings:'الإعدادات',language:'اللغة',when:'وقت الطلبية',photo:'تصوير الفاتورة',view:'عرض الفاتورة',close:'إغلاق',noPhoto:'تعذّر حفظ الصورة أو فتحها.',add:'＋ إضافة طلبية',shops:'المحلات',addShop:'إضافة',shopHint:'اسم المحل',shop:'المحل',noShop:'بدون محل',allShops:'كل المحلات',status:'الدفع للمحل',paid:'مدفوع للمحل',unpaid:'غير مدفوع',all:'كل الحالات',due:'غير مدفوع للمحلات',title:'Y-Delivery',warn:'تعذّر الحفظ على هذا المتصفح. افتح الملف في Chrome.',phone:'رقم الزبون',place:'المكان',placeHint:'البلدية، الحي',price:'سعر الطلبية (دج)',ship:'سعر التوصيل (دج)',total:'السعر الإجمالي',save:'حفظ الطلبية',update:'حفظ التعديل',search:'ابحث بالرقم أو المكان',none:'لا توجد نتيجة',empty:'لا توجد طلبيات بعد. أضف أول طلبية من الأعلى.',call:'اتصل',edit:'تعديل',del:'حذف',sure:'تأكيد الحذف؟',order:'الطلبية',delivery:'التوصيل',sum:'الإجمالي',cur:'دج'},
+fr:{readBill:'📄 Lire la facture',noImg:'Prenez ou choisissez d’abord une photo.',invoice:'Photo de la facture',noShip:'livraison non trouvée',gallery:'Depuis la galerie',scanning:'⏳ Lecture de la facture…',scanned:'✅ Vérifiez avant d’enregistrer',scanFail:'Lecture impossible, saisissez à la main.',warnDay:'Attention : la commande sera datée du ',goToday:'Dater d’aujourd’hui',goOn:'Garder cette date',noAdd:'Annuler',gotPaid:'Remboursé',debts:'Magasins qui vous doivent',bought:'Qu’avez-vous acheté ?',paidMe:'Il m’a payé',addBuy:'Ajouter un achat',hard:'🔄 Mise à jour complète',offline:'Connectez-vous à Internet puis réessayez.',chart7:'Gains des 7 derniers jours',avg:'Livraison moyenne',topShop:'Magasin principal',topPlace:'Lieu principal',expenses:'Dépenses du jour',amount:'Montant',noteHint:'Carburant, panne…',spent:'Dépenses',net:'Bénéfice net',cash:'Argent sur vous (aujourd’hui)',collected:'Encaissé des clients',forShops:'Aux magasins',mine:'Pour vous',withMe:'Reste sur vous',payShop:'Payé au magasin',known:'Client connu, commandes : ',stats:'Statistiques',week:'7 derniers jours',month:'Ce mois',total2:'Tout',count:'Commandes',earnings:'Gains de livraison',goods:'Valeur des commandes',backup:'Sauvegarde',export:'Sauvegarder',import:'Restaurer',saved:'Fichier créé. Vérifiez vos téléchargements.',restored:'Restauration terminée. Commandes ajoutées : ',badFile:'Opération impossible. Vérifiez le fichier.',today:'Aujourd’hui',yesterday:'Hier',noDay:'Aucune commande ce jour-là',allPaid:'Aucun montant à payer',earn:'Gains de livraison',settings:'Paramètres',language:'Langue',when:'Heure de la commande',photo:'Photo de la facture',view:'Voir la facture',close:'Fermer',noPhoto:'Impossible d’enregistrer ou d’ouvrir la photo.',add:'＋ Commande',shops:'Magasins',addShop:'Ajouter',shopHint:'Nom du magasin',shop:'Magasin',noShop:'Sans magasin',allShops:'Tous les magasins',status:'Paiement au magasin',paid:'Payé au magasin',unpaid:'Non payé',all:'Tous les statuts',due:'Non payé aux magasins',title:'Y-Delivery',warn:'Enregistrement impossible. Ouvrez le fichier dans Chrome.',phone:'Numéro du client',place:'Lieu',placeHint:'Commune, quartier',price:'Prix de la commande (DA)',ship:'Prix de livraison (DA)',total:'Prix total',save:'Enregistrer la commande',update:'Enregistrer la modification',search:'Chercher par numéro ou lieu',none:'Aucun résultat',empty:'Aucune commande. Ajoutez la première ci-dessus.',call:'Appeler',edit:'Modifier',del:'Supprimer',sure:'Confirmer ?',order:'Commande',delivery:'Livraison',sum:'Total',cur:'DA'},
+en:{readBill:'📄 Read invoice',noImg:'Take or choose a photo first.',invoice:'Invoice photo',noShip:'no delivery line found',gallery:'From gallery',scanning:'⏳ Reading invoice…',scanned:'✅ Check before saving',scanFail:'Could not read it, type the details.',warnDay:'Warning: this order will be dated ',goToday:'Use today’s date',goOn:'Keep this date',noAdd:'Cancel',gotPaid:'Repaid',debts:'Shops that owe you',bought:'What did you buy?',paidMe:'Paid me',addBuy:'Add purchase',hard:'🔄 Force update',offline:'Connect to the internet and try again.',chart7:'Earnings, last 7 days',avg:'Average delivery fee',topShop:'Top shop',topPlace:'Top place',expenses:'Today’s expenses',amount:'Amount',noteHint:'Fuel, repairs…',spent:'Expenses',net:'Net profit',cash:'Cash with you (today)',collected:'Collected from customers',forShops:'For shops',mine:'Yours',withMe:'Left with you',payShop:'Paid the shop',known:'Returning customer, orders: ',stats:'Statistics',week:'Last 7 days',month:'This month',total2:'All time',count:'Orders',earnings:'Delivery earnings',goods:'Order value',backup:'Backup',export:'Back up',import:'Restore',saved:'Backup file created. Check your downloads.',restored:'Restore done. Orders added: ',badFile:'Could not complete. Check the file.',today:'Today',yesterday:'Yesterday',noDay:'No orders on this day',allPaid:'Nothing left to pay',earn:'Delivery earnings',settings:'Settings',language:'Language',when:'Order time',photo:'Invoice photo',view:'View invoice',close:'Close',noPhoto:'Could not save or open the photo.',add:'＋ Add order',shops:'Shops',addShop:'Add',shopHint:'Shop name',shop:'Shop',noShop:'No shop',allShops:'All shops',status:'Payment to shop',paid:'Paid to shop',unpaid:'Unpaid',all:'All statuses',due:'Unpaid to shops',title:'Y-Delivery',warn:'Could not save. Open the file in Chrome.',phone:'Customer number',place:'Location',placeHint:'Town, district',price:'Order price (DZD)',ship:'Delivery price (DZD)',total:'Total price',save:'Save order',update:'Save changes',search:'Search by number or location',none:'No results',empty:'No orders yet. Add the first one above.',call:'Call',edit:'Edit',del:'Delete',sure:'Confirm delete?',order:'Order',delivery:'Delivery',sum:'Total',cur:'DZD'}};
 let shops=[];
 try{shops=JSON.parse(localStorage.getItem(KEY+'-shops'))||[]}catch(e){}
 const saveShops=()=>{try{localStorage.setItem(KEY+'-shops',JSON.stringify(shops))}catch(e){$('warn').hidden=false}};
@@ -602,13 +612,13 @@ $('add').onclick=()=>{if($('f').hidden){
   if(orders.length)$('shop').value=orders.reduce((a,o)=>o.id>a.id?o:a).shop||'';}else reset()};
 // عند فتح نافذة يُعطّل كل ما خلفها
 const lock=()=>{
-  const top=[$('view'),$('f'),$('settings'),$('owed'),$('report'),$('loans')].find(m=>!m.hidden);
+  const top=[$('view'),$('f'),$('settings'),$('owed'),$('report'),$('loans'),$('costs')].find(m=>!m.hidden);
   [...document.body.children].forEach(e=>e.inert=!!top&&e!==top&&e.id!=='blur');
   document.body.classList.toggle('locked',!!top);
-  $('blur').hidden=$('f').hidden&&$('settings').hidden&&$('owed').hidden&&$('report').hidden&&$('loans').hidden;
+  $('blur').hidden=$('f').hidden&&$('settings').hidden&&$('owed').hidden&&$('report').hidden&&$('loans').hidden&&$('costs').hidden;
 };
 const watch=new MutationObserver(lock);
-[$('view'),$('f'),$('settings'),$('owed'),$('report'),$('loans')].forEach(m=>watch.observe(m,{attributes:true,attributeFilter:['hidden']}));
+[$('view'),$('f'),$('settings'),$('owed'),$('report'),$('loans'),$('costs')].forEach(m=>watch.observe(m,{attributes:true,attributeFilter:['hidden']}));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 $('dueCard').onclick=()=>{renderOwed();$('owed').hidden=false};
 $('dueCard').onkeydown=e=>{if(e.key==='Enter')$('dueCard').click()};
@@ -643,6 +653,8 @@ let sx=null,sy=0;
   });
 });
 $('chart').onclick=()=>{renderReport();$('report').hidden=false};
+$('costsBtn').onclick=()=>{renderReport();$('costs').hidden=false};
+$('costsClose').onclick=()=>$('costs').hidden=true;
 $('reportClose').onclick=()=>$('report').hidden=true;
 $('export').onclick=exportData;
 $('import').onclick=()=>$('backupFile').click();
@@ -675,7 +687,7 @@ $('phone').addEventListener('input',()=>{
 });
 // منع تمرير الخلفية على الهواتف التي تتجاهل overflow
 document.addEventListener('touchmove',e=>{
-  const top=[$('view'),$('f'),$('settings'),$('owed'),$('report'),$('loans')].find(m=>!m.hidden);
+  const top=[$('view'),$('f'),$('settings'),$('owed'),$('report'),$('loans'),$('costs')].find(m=>!m.hidden);
   if(top&&!top.contains(e.target))e.preventDefault();
 },{passive:false});
 $('pickDay').onclick=()=>{try{$('pickDay').showPicker()}catch(e){}};
@@ -690,7 +702,7 @@ $('pickDay').onchange=()=>{
 // الضغط في الفراغ يغلق النافذة المفتوحة
 $('blur').onclick=()=>{
   if(!$('f').hidden)reset();
-  ['settings','owed','report','loans'].forEach(id=>$(id).hidden=true);
+  ['settings','owed','report','loans','costs'].forEach(id=>$(id).hidden=true);
 };
 $('view').onclick=e=>{if(e.target===$('view'))$('view').hidden=true};
 // اقتراحات من الطلبيات السابقة
@@ -825,8 +837,16 @@ async function scanBill(file){
   const f=$(id).files[0];
   if(!f)return;
   picked=f;$('camBox').classList.add('done');
-  if(!editing)scanBill(f);
+  scanId++;$('scanMsg').textContent='';
 });
+// قراءة الصورة المختارة، أو الصورة المحفوظة عند تعديل طلبية
+$('scanBtn').onclick=async()=>{
+  let img=picked;
+  if(!img&&editing){
+    try{const data=await idb('readonly',st=>st.get(editing));if(data)img=await(await fetch(data)).blob()}catch(e){}
+  }
+  if(img)scanBill(img);else $('scanMsg').textContent=t('noImg');
+};
 $('cancel').onclick=reset;
 $('close').onclick=()=>$('view').hidden=true;
 $('img').onclick=()=>$('img').classList.toggle('big');
