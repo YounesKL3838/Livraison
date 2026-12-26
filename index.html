@@ -230,6 +230,7 @@ body:has(#costs:not([hidden])){overflow:hidden}
 .order .deliver,.order.sent .deliver{justify-content:space-between;margin-top:10px;padding:9px 12px;border:1px solid #ef4444;border-radius:10px;background:#ef44441f;color:#f87171;font-weight:700}
 .order.sent .deliver{border-color:#22c55e;background:#22c55e1f;color:#4ade80}
 .order .deliver span{flex:1;text-align:center}
+.order .deliver,.order.sent .deliver{border:0;background:none;padding:4px 0 0;justify-content:center}
 </style>
 </head>
 <body>
@@ -593,13 +594,12 @@ function render(){
     card.style.animationDelay=Math.min(box.children.length,8)*60+'ms';
     // حالة التوصيل أسفل البطاقة، تتحدّث في مكانها
     const done=el('button','','deliver');done.type='button';
-    const label=el('span'), at=el('small');done.append(label,at);
+    const label=el('span');done.append(label);
     if(o.step===2){o.done=true;delete o.step}
     const paint=()=>{
       card.classList.toggle('sent',!!o.done);
       done.setAttribute('aria-pressed',!!o.done);
       label.textContent=t(o.done?'st2':'notDone');
-      at.textContent=o.done&&o.doneAt?new Date(o.doneAt).toLocaleTimeString('fr-DZ',{hour:'2-digit',minute:'2-digit'}):'';
     };
     done.onclick=()=>{o.done=!o.done;o.doneAt=o.done?Date.now():0;delete o.step;persist();paint()};
     paint();
