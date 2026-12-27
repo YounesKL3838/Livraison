@@ -265,6 +265,27 @@ body:has(#rests:not([hidden])){overflow:hidden}
 #hf p{font-weight:700;margin:0 0 10px}
 #hf input{margin:0 0 8px;text-align:center}
 #hClose{width:100%;margin-top:8px;background:var(--field);color:var(--ink)}
+.strip{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;width:100%;margin-top:6px;padding:9px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--ink);font-size:.82rem}
+.strip b{color:var(--mut);font-weight:600}
+.strip.due{border-color:#ef4444;background:#2a0808}
+.strip.due b{color:#f87171}
+#odoBox{width:min(90vw,360px);max-height:90dvh;padding:0;border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--ink)}
+#odoBox::backdrop{background:#000a;backdrop-filter:blur(12px)}
+#of{border:0;background:none;box-shadow:none;padding:16px}
+#of p{font-weight:700;text-align:center;margin:4px 0 10px}
+#oilNow,#oClose{width:100%;background:var(--field);color:var(--ink);margin-bottom:8px}
+#oClose{margin:8px 0 0}
+#stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#stats>div,#stats>button{display:block;width:auto;margin:0;padding:7px 3px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--mut);font-size:.68rem;text-align:center;overflow:hidden}
+#stats b,#stats #homeSum{display:block;font-size:.9rem;margin-top:2px;white-space:normal;overflow-wrap:anywhere}
+#stats #odoText{color:var(--ink)}
+#stats small{display:block;font-size:.6rem;line-height:1.25;color:var(--mut)}
+#stats #odoBtn.due{border-color:#ef4444;background:#2a0808}
+#stats #odoBtn.due small{color:#f87171}
+#stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#stats>div,#stats>button{padding:9px 10px;font-size:.8rem}
+#stats b,#stats #homeSum{font-size:1.15rem}
+#stats small{font-size:.7rem}
 </style>
 </head>
 <body>
@@ -275,6 +296,8 @@ body:has(#rests:not([hidden])){overflow:hidden}
 <div id="stats">
   <div class="due" id="dueCard" role="button" tabindex="0"><span data-t="due"></span><b id="due"></b></div>
   <div class="earn"><span id="earnLabel"></span><b id="earn"></b></div>
+  <button type="button" id="homeBtn"><span data-t="homeShort"></span><b id="homeSum"></b></button>
+  <button type="button" id="odoBtn"><span data-t="distShort"></span><b id="odoText"></b><small id="oilText"></small></button>
 </div>
 <p id="warn" data-t="warn" hidden></p>
 <form id="f" hidden>
@@ -300,10 +323,23 @@ body:has(#rests:not([hidden])){overflow:hidden}
 <input id="search" type="search">
 <div class="row" style="margin-top:8px"><select id="fShop"></select><select id="fPaid"><option value="all" data-t="all"></option><option value="" data-t="unpaid"></option><option value="1" data-t="paid"></option></select></div>
 </div>
-<button type="button" id="homeBtn"><span data-t="home"></span><b id="homeSum"></b></button>
 <div id="dayBar" dir="ltr"><button type="button" id="older" aria-label="Previous day">‹</button><span class="pick"><b dir="auto"><span id="dayName"></span></b><input id="pickDay" type="date" aria-label="Date"></span><button type="button" id="newer" aria-label="Next day">›</button></div>
 <div id="list"></div>
 <div id="blur" hidden></div>
+<dialog id="odoBox">
+  <form id="of">
+    <p data-t="odo"></p>
+    <label><span data-t="startKm"></span><input id="kmStart" type="number" min="0" step="any" inputmode="decimal"></label>
+    <label><span data-t="endKm"></span><input id="kmEnd" type="number" min="0" step="any" inputmode="decimal"></label>
+    <p id="kmInfo"></p>
+    <p data-t="oil"></p>
+    <label><span data-t="oilLast"></span><input id="oilLast" type="number" min="0" step="any" inputmode="decimal"></label>
+    <label><span data-t="oilEvery"></span><input id="oilEvery" type="number" min="1" step="any" inputmode="decimal"></label>
+    <button type="button" id="oilNow" data-t="oilNow"></button>
+    <button class="save" data-t="keep"></button>
+    <button type="button" id="oClose" data-t="noAdd"></button>
+  </form>
+</dialog>
 <dialog id="homeBox">
   <form id="hf">
     <p data-t="home"></p>
@@ -377,9 +413,9 @@ const $=id=>document.getElementById(id), KEY='talabiyat';
 let orders=[], editing=null;
 try{orders=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){$('warn').hidden=false}
 const T={
-ar:{home:'💰 مال أخرجته من المنزل',keep:'حفظ',addRest:'＋ إضافة مطعم',rests:'المطاعم',restName:'اسم المطعم',noPhone:'بدون رقم',notDone:'لم يتم التوصيل',st0:'استلمتها',st1:'في الطريق',st2:'تم التوصيل',deliver:'🛵 تم التوصيل؟',delivered:'✅ تم التوصيل',readBill:'📄 قراءة الفاتورة',noImg:'صوّر الفاتورة أو اخترها من المعرض أولاً.',invoice:'صورة الفاتورة',noShip:'لم أجد سعر التوصيل',gallery:'من المعرض',scanning:'⏳ جارٍ قراءة الفاتورة...',scanned:'✅ راجع البيانات قبل الحفظ',scanFail:'تعذّرت القراءة، أدخل البيانات يدوياً.',warnDay:'تنبيه: ستُضاف الطلبية بتاريخ ',goToday:'إضافتها بتاريخ اليوم',goOn:'متابعة بهذا التاريخ',noAdd:'إلغاء',gotPaid:'دفع المحل',debts:'محلات عليها دين لك',bought:'ماذا اشتريت؟',paidMe:'دفع لي',addBuy:'إضافة مشتريات',hard:'🔄 تحديث جذري',offline:'اتصل بالإنترنت ثم أعد المحاولة.',chart7:'مدخول التوصيل، آخر 7 أيام',avg:'متوسط التوصيل للطلبية',topShop:'أكثر محل',topPlace:'أكثر مكان',expenses:'المصاريف',fuel:'بنزين',repair:'صيانة',broke:'عطل',other:'أخرى',noCost:'لا توجد مصاريف هذا الشهر',amount:'المبلغ',noteHint:'ملاحظة (اختياري)',spent:'المصاريف',net:'الربح الصافي',cash:'المبلغ الذي معك (اليوم)',collected:'حصّلته من الزبائن',forShops:'للمحلات',mine:'لك',withMe:'المتبقي معك',payShop:'دفعت للمحل',known:'زبون سابق، عدد طلبياته: ',stats:'الإحصائيات',week:'آخر 7 أيام',month:'هذا الشهر',total2:'الكل',count:'عدد الطلبيات',earnings:'مدخول التوصيل',goods:'قيمة الطلبيات',backup:'النسخ الاحتياطي',export:'حفظ نسخة',import:'استرجاع',saved:'تم إنشاء ملف النسخة. تأكد من وجوده في التنزيلات.',restored:'تم الاسترجاع. طلبيات مضافة: ',badFile:'تعذّر إتمام العملية. تحقق من الملف.',today:'اليوم',yesterday:'البارحة',noDay:'لا توجد طلبيات في هذا اليوم',allPaid:'لا يوجد مبلغ غير مدفوع',earn:'مدخول التوصيل',settings:'الإعدادات',language:'اللغة',when:'وقت الطلبية',photo:'تصوير الفاتورة',view:'عرض الفاتورة',close:'إغلاق',noPhoto:'تعذّر حفظ الصورة أو فتحها.',add:'＋ إضافة طلبية',shops:'المحلات',addShop:'إضافة',shopHint:'اسم المحل',shop:'المحل',noShop:'بدون محل',allShops:'كل المحلات',status:'الدفع للمحل',paid:'مدفوع للمحل',unpaid:'غير مدفوع',all:'كل الحالات',due:'غير مدفوع للمحلات',title:'Y-Delivery',warn:'تعذّر الحفظ على هذا المتصفح. افتح الملف في Chrome.',phone:'رقم الزبون',place:'المكان',placeHint:'البلدية، الحي',price:'سعر الطلبية (دج)',ship:'سعر التوصيل (دج)',total:'السعر الإجمالي',save:'حفظ الطلبية',update:'حفظ التعديل',search:'ابحث بالرقم أو المكان',none:'لا توجد نتيجة',empty:'لا توجد طلبيات بعد. أضف أول طلبية من الأعلى.',call:'اتصل',edit:'تعديل',del:'حذف',sure:'تأكيد الحذف؟',order:'الطلبية',delivery:'التوصيل',sum:'الإجمالي',cur:'دج'},
-fr:{home:'💰 Argent sorti de la maison',keep:'Enregistrer',addRest:'＋ Ajouter un restaurant',rests:'Restaurants',restName:'Nom du restaurant',noPhone:'Sans numéro',notDone:'Non livrée',st0:'Récupérée',st1:'En route',st2:'Livrée',deliver:'🛵 Livrée ?',delivered:'✅ Livrée',readBill:'📄 Lire la facture',noImg:'Prenez ou choisissez d’abord une photo.',invoice:'Photo de la facture',noShip:'livraison non trouvée',gallery:'Depuis la galerie',scanning:'⏳ Lecture de la facture…',scanned:'✅ Vérifiez avant d’enregistrer',scanFail:'Lecture impossible, saisissez à la main.',warnDay:'Attention : la commande sera datée du ',goToday:'Dater d’aujourd’hui',goOn:'Garder cette date',noAdd:'Annuler',gotPaid:'Remboursé',debts:'Magasins qui vous doivent',bought:'Qu’avez-vous acheté ?',paidMe:'Il m’a payé',addBuy:'Ajouter un achat',hard:'🔄 Mise à jour complète',offline:'Connectez-vous à Internet puis réessayez.',chart7:'Gains des 7 derniers jours',avg:'Livraison moyenne',topShop:'Magasin principal',topPlace:'Lieu principal',expenses:'Dépenses',fuel:'Carburant',repair:'Entretien',broke:'Panne',other:'Autre',noCost:'Aucune dépense ce mois',amount:'Montant',noteHint:'Note (facultatif)',spent:'Dépenses',net:'Bénéfice net',cash:'Argent sur vous (aujourd’hui)',collected:'Encaissé des clients',forShops:'Aux magasins',mine:'Pour vous',withMe:'Reste sur vous',payShop:'Payé au magasin',known:'Client connu, commandes : ',stats:'Statistiques',week:'7 derniers jours',month:'Ce mois',total2:'Tout',count:'Commandes',earnings:'Gains de livraison',goods:'Valeur des commandes',backup:'Sauvegarde',export:'Sauvegarder',import:'Restaurer',saved:'Fichier créé. Vérifiez vos téléchargements.',restored:'Restauration terminée. Commandes ajoutées : ',badFile:'Opération impossible. Vérifiez le fichier.',today:'Aujourd’hui',yesterday:'Hier',noDay:'Aucune commande ce jour-là',allPaid:'Aucun montant à payer',earn:'Gains de livraison',settings:'Paramètres',language:'Langue',when:'Heure de la commande',photo:'Photo de la facture',view:'Voir la facture',close:'Fermer',noPhoto:'Impossible d’enregistrer ou d’ouvrir la photo.',add:'＋ Commande',shops:'Magasins',addShop:'Ajouter',shopHint:'Nom du magasin',shop:'Magasin',noShop:'Sans magasin',allShops:'Tous les magasins',status:'Paiement au magasin',paid:'Payé au magasin',unpaid:'Non payé',all:'Tous les statuts',due:'Non payé aux magasins',title:'Y-Delivery',warn:'Enregistrement impossible. Ouvrez le fichier dans Chrome.',phone:'Numéro du client',place:'Lieu',placeHint:'Commune, quartier',price:'Prix de la commande (DA)',ship:'Prix de livraison (DA)',total:'Prix total',save:'Enregistrer la commande',update:'Enregistrer la modification',search:'Chercher par numéro ou lieu',none:'Aucun résultat',empty:'Aucune commande. Ajoutez la première ci-dessus.',call:'Appeler',edit:'Modifier',del:'Supprimer',sure:'Confirmer ?',order:'Commande',delivery:'Livraison',sum:'Total',cur:'DA'},
-en:{home:'💰 Money brought from home',keep:'Save',addRest:'＋ Add restaurant',rests:'Restaurants',restName:'Restaurant name',noPhone:'No number',notDone:'Not delivered',st0:'Picked up',st1:'On the way',st2:'Delivered',deliver:'🛵 Delivered?',delivered:'✅ Delivered',readBill:'📄 Read invoice',noImg:'Take or choose a photo first.',invoice:'Invoice photo',noShip:'no delivery line found',gallery:'From gallery',scanning:'⏳ Reading invoice…',scanned:'✅ Check before saving',scanFail:'Could not read it, type the details.',warnDay:'Warning: this order will be dated ',goToday:'Use today’s date',goOn:'Keep this date',noAdd:'Cancel',gotPaid:'Repaid',debts:'Shops that owe you',bought:'What did you buy?',paidMe:'Paid me',addBuy:'Add purchase',hard:'🔄 Force update',offline:'Connect to the internet and try again.',chart7:'Earnings, last 7 days',avg:'Average delivery fee',topShop:'Top shop',topPlace:'Top place',expenses:'Expenses',fuel:'Fuel',repair:'Maintenance',broke:'Breakdown',other:'Other',noCost:'No expenses this month',amount:'Amount',noteHint:'Note (optional)',spent:'Expenses',net:'Net profit',cash:'Cash with you (today)',collected:'Collected from customers',forShops:'For shops',mine:'Yours',withMe:'Left with you',payShop:'Paid the shop',known:'Returning customer, orders: ',stats:'Statistics',week:'Last 7 days',month:'This month',total2:'All time',count:'Orders',earnings:'Delivery earnings',goods:'Order value',backup:'Backup',export:'Back up',import:'Restore',saved:'Backup file created. Check your downloads.',restored:'Restore done. Orders added: ',badFile:'Could not complete. Check the file.',today:'Today',yesterday:'Yesterday',noDay:'No orders on this day',allPaid:'Nothing left to pay',earn:'Delivery earnings',settings:'Settings',language:'Language',when:'Order time',photo:'Invoice photo',view:'View invoice',close:'Close',noPhoto:'Could not save or open the photo.',add:'＋ Add order',shops:'Shops',addShop:'Add',shopHint:'Shop name',shop:'Shop',noShop:'No shop',allShops:'All shops',status:'Payment to shop',paid:'Paid to shop',unpaid:'Unpaid',all:'All statuses',due:'Unpaid to shops',title:'Y-Delivery',warn:'Could not save. Open the file in Chrome.',phone:'Customer number',place:'Location',placeHint:'Town, district',price:'Order price (DZD)',ship:'Delivery price (DZD)',total:'Total price',save:'Save order',update:'Save changes',search:'Search by number or location',none:'No results',empty:'No orders yet. Add the first one above.',call:'Call',edit:'Edit',del:'Delete',sure:'Confirm delete?',order:'Order',delivery:'Delivery',sum:'Total',cur:'DZD'}};
+ar:{homeShort:'من المنزل',distShort:'🛵 المسافة',odo:'🛵 عداد المسافة',startKm:'العداد عند الانطلاق (كم)',endKm:'العداد عند الانتهاء (كم)',km:'كم',dist:'المسافة',monthKm:'هذا الشهر',oil:'🛢️ تبديل الزيت',oilLast:'العداد عند آخر تبديل (كم)',oilEvery:'التبديل كل (كم)',oilNow:'بدّلت الزيت الآن',oilLeft:'الزيت بعد ',oilDue:'⚠️ حان تبديل الزيت',badKm:'عداد الانتهاء أقل من عداد الانطلاق.',home:'💰 مال أخرجته من المنزل',keep:'حفظ',addRest:'＋ إضافة مطعم',rests:'المطاعم',restName:'اسم المطعم',noPhone:'بدون رقم',notDone:'لم يتم التوصيل',st0:'استلمتها',st1:'في الطريق',st2:'تم التوصيل',deliver:'🛵 تم التوصيل؟',delivered:'✅ تم التوصيل',readBill:'📄 قراءة الفاتورة',noImg:'صوّر الفاتورة أو اخترها من المعرض أولاً.',invoice:'صورة الفاتورة',noShip:'لم أجد سعر التوصيل',gallery:'من المعرض',scanning:'⏳ جارٍ قراءة الفاتورة...',scanned:'✅ راجع البيانات قبل الحفظ',scanFail:'تعذّرت القراءة، أدخل البيانات يدوياً.',warnDay:'تنبيه: ستُضاف الطلبية بتاريخ ',goToday:'إضافتها بتاريخ اليوم',goOn:'متابعة بهذا التاريخ',noAdd:'إلغاء',gotPaid:'دفع المحل',debts:'محلات عليها دين لك',bought:'ماذا اشتريت؟',paidMe:'دفع لي',addBuy:'إضافة مشتريات',hard:'🔄 تحديث جذري',offline:'اتصل بالإنترنت ثم أعد المحاولة.',chart7:'مدخول التوصيل، آخر 7 أيام',avg:'متوسط التوصيل للطلبية',topShop:'أكثر محل',topPlace:'أكثر مكان',expenses:'المصاريف',fuel:'بنزين',repair:'صيانة',broke:'عطل',other:'أخرى',noCost:'لا توجد مصاريف هذا الشهر',amount:'المبلغ',noteHint:'ملاحظة (اختياري)',spent:'المصاريف',net:'الربح الصافي',cash:'المبلغ الذي معك (اليوم)',collected:'حصّلته من الزبائن',forShops:'للمحلات',mine:'لك',withMe:'المتبقي معك',payShop:'دفعت للمحل',known:'زبون سابق، عدد طلبياته: ',stats:'الإحصائيات',week:'آخر 7 أيام',month:'هذا الشهر',total2:'الكل',count:'عدد الطلبيات',earnings:'مدخول التوصيل',goods:'قيمة الطلبيات',backup:'النسخ الاحتياطي',export:'حفظ نسخة',import:'استرجاع',saved:'تم إنشاء ملف النسخة. تأكد من وجوده في التنزيلات.',restored:'تم الاسترجاع. طلبيات مضافة: ',badFile:'تعذّر إتمام العملية. تحقق من الملف.',today:'اليوم',yesterday:'البارحة',noDay:'لا توجد طلبيات في هذا اليوم',allPaid:'لا يوجد مبلغ غير مدفوع',earn:'التوصيل',settings:'الإعدادات',language:'اللغة',when:'وقت الطلبية',photo:'تصوير الفاتورة',view:'عرض الفاتورة',close:'إغلاق',noPhoto:'تعذّر حفظ الصورة أو فتحها.',add:'＋ إضافة طلبية',shops:'المحلات',addShop:'إضافة',shopHint:'اسم المحل',shop:'المحل',noShop:'بدون محل',allShops:'كل المحلات',status:'الدفع للمحل',paid:'مدفوع للمحل',unpaid:'غير مدفوع',all:'كل الحالات',due:'غير مدفوع',title:'Y-Delivery',warn:'تعذّر الحفظ على هذا المتصفح. افتح الملف في Chrome.',phone:'رقم الزبون',place:'المكان',placeHint:'البلدية، الحي',price:'سعر الطلبية (دج)',ship:'سعر التوصيل (دج)',total:'السعر الإجمالي',save:'حفظ الطلبية',update:'حفظ التعديل',search:'ابحث بالرقم أو المكان',none:'لا توجد نتيجة',empty:'لا توجد طلبيات بعد. أضف أول طلبية من الأعلى.',call:'اتصل',edit:'تعديل',del:'حذف',sure:'تأكيد الحذف؟',order:'الطلبية',delivery:'التوصيل',sum:'الإجمالي',cur:'دج'},
+fr:{homeShort:'De la maison',distShort:'🛵 Distance',odo:'🛵 Compteur',startKm:'Compteur au départ (km)',endKm:'Compteur à la fin (km)',km:'km',dist:'Distance',monthKm:'Ce mois',oil:'🛢️ Vidange',oilLast:'Compteur à la dernière vidange (km)',oilEvery:'Vidange tous les (km)',oilNow:'Vidange faite',oilLeft:'Vidange dans ',oilDue:'⚠️ Vidange à faire',badKm:'Le compteur final est inférieur au départ.',home:'💰 Argent sorti de la maison',keep:'Enregistrer',addRest:'＋ Ajouter un restaurant',rests:'Restaurants',restName:'Nom du restaurant',noPhone:'Sans numéro',notDone:'Non livrée',st0:'Récupérée',st1:'En route',st2:'Livrée',deliver:'🛵 Livrée ?',delivered:'✅ Livrée',readBill:'📄 Lire la facture',noImg:'Prenez ou choisissez d’abord une photo.',invoice:'Photo de la facture',noShip:'livraison non trouvée',gallery:'Depuis la galerie',scanning:'⏳ Lecture de la facture…',scanned:'✅ Vérifiez avant d’enregistrer',scanFail:'Lecture impossible, saisissez à la main.',warnDay:'Attention : la commande sera datée du ',goToday:'Dater d’aujourd’hui',goOn:'Garder cette date',noAdd:'Annuler',gotPaid:'Remboursé',debts:'Magasins qui vous doivent',bought:'Qu’avez-vous acheté ?',paidMe:'Il m’a payé',addBuy:'Ajouter un achat',hard:'🔄 Mise à jour complète',offline:'Connectez-vous à Internet puis réessayez.',chart7:'Gains des 7 derniers jours',avg:'Livraison moyenne',topShop:'Magasin principal',topPlace:'Lieu principal',expenses:'Dépenses',fuel:'Carburant',repair:'Entretien',broke:'Panne',other:'Autre',noCost:'Aucune dépense ce mois',amount:'Montant',noteHint:'Note (facultatif)',spent:'Dépenses',net:'Bénéfice net',cash:'Argent sur vous (aujourd’hui)',collected:'Encaissé des clients',forShops:'Aux magasins',mine:'Pour vous',withMe:'Reste sur vous',payShop:'Payé au magasin',known:'Client connu, commandes : ',stats:'Statistiques',week:'7 derniers jours',month:'Ce mois',total2:'Tout',count:'Commandes',earnings:'Gains de livraison',goods:'Valeur des commandes',backup:'Sauvegarde',export:'Sauvegarder',import:'Restaurer',saved:'Fichier créé. Vérifiez vos téléchargements.',restored:'Restauration terminée. Commandes ajoutées : ',badFile:'Opération impossible. Vérifiez le fichier.',today:'Aujourd’hui',yesterday:'Hier',noDay:'Aucune commande ce jour-là',allPaid:'Aucun montant à payer',earn:'Livraison',settings:'Paramètres',language:'Langue',when:'Heure de la commande',photo:'Photo de la facture',view:'Voir la facture',close:'Fermer',noPhoto:'Impossible d’enregistrer ou d’ouvrir la photo.',add:'＋ Commande',shops:'Magasins',addShop:'Ajouter',shopHint:'Nom du magasin',shop:'Magasin',noShop:'Sans magasin',allShops:'Tous les magasins',status:'Paiement au magasin',paid:'Payé au magasin',unpaid:'Non payé',all:'Tous les statuts',due:'Non payé',title:'Y-Delivery',warn:'Enregistrement impossible. Ouvrez le fichier dans Chrome.',phone:'Numéro du client',place:'Lieu',placeHint:'Commune, quartier',price:'Prix de la commande (DA)',ship:'Prix de livraison (DA)',total:'Prix total',save:'Enregistrer la commande',update:'Enregistrer la modification',search:'Chercher par numéro ou lieu',none:'Aucun résultat',empty:'Aucune commande. Ajoutez la première ci-dessus.',call:'Appeler',edit:'Modifier',del:'Supprimer',sure:'Confirmer ?',order:'Commande',delivery:'Livraison',sum:'Total',cur:'DA'},
+en:{homeShort:'From home',distShort:'🛵 Distance',odo:'🛵 Odometer',startKm:'Odometer at start (km)',endKm:'Odometer at end (km)',km:'km',dist:'Distance',monthKm:'This month',oil:'🛢️ Oil change',oilLast:'Odometer at last change (km)',oilEvery:'Change every (km)',oilNow:'I changed the oil',oilLeft:'Oil change in ',oilDue:'⚠️ Oil change due',badKm:'End reading is lower than start.',home:'💰 Money brought from home',keep:'Save',addRest:'＋ Add restaurant',rests:'Restaurants',restName:'Restaurant name',noPhone:'No number',notDone:'Not delivered',st0:'Picked up',st1:'On the way',st2:'Delivered',deliver:'🛵 Delivered?',delivered:'✅ Delivered',readBill:'📄 Read invoice',noImg:'Take or choose a photo first.',invoice:'Invoice photo',noShip:'no delivery line found',gallery:'From gallery',scanning:'⏳ Reading invoice…',scanned:'✅ Check before saving',scanFail:'Could not read it, type the details.',warnDay:'Warning: this order will be dated ',goToday:'Use today’s date',goOn:'Keep this date',noAdd:'Cancel',gotPaid:'Repaid',debts:'Shops that owe you',bought:'What did you buy?',paidMe:'Paid me',addBuy:'Add purchase',hard:'🔄 Force update',offline:'Connect to the internet and try again.',chart7:'Earnings, last 7 days',avg:'Average delivery fee',topShop:'Top shop',topPlace:'Top place',expenses:'Expenses',fuel:'Fuel',repair:'Maintenance',broke:'Breakdown',other:'Other',noCost:'No expenses this month',amount:'Amount',noteHint:'Note (optional)',spent:'Expenses',net:'Net profit',cash:'Cash with you (today)',collected:'Collected from customers',forShops:'For shops',mine:'Yours',withMe:'Left with you',payShop:'Paid the shop',known:'Returning customer, orders: ',stats:'Statistics',week:'Last 7 days',month:'This month',total2:'All time',count:'Orders',earnings:'Delivery earnings',goods:'Order value',backup:'Backup',export:'Back up',import:'Restore',saved:'Backup file created. Check your downloads.',restored:'Restore done. Orders added: ',badFile:'Could not complete. Check the file.',today:'Today',yesterday:'Yesterday',noDay:'No orders on this day',allPaid:'Nothing left to pay',earn:'Delivery',settings:'Settings',language:'Language',when:'Order time',photo:'Invoice photo',view:'View invoice',close:'Close',noPhoto:'Could not save or open the photo.',add:'＋ Add order',shops:'Shops',addShop:'Add',shopHint:'Shop name',shop:'Shop',noShop:'No shop',allShops:'All shops',status:'Payment to shop',paid:'Paid to shop',unpaid:'Unpaid',all:'All statuses',due:'Unpaid',title:'Y-Delivery',warn:'Could not save. Open the file in Chrome.',phone:'Customer number',place:'Location',placeHint:'Town, district',price:'Order price (DZD)',ship:'Delivery price (DZD)',total:'Total price',save:'Save order',update:'Save changes',search:'Search by number or location',none:'No results',empty:'No orders yet. Add the first one above.',call:'Call',edit:'Edit',del:'Delete',sure:'Confirm delete?',order:'Order',delivery:'Delivery',sum:'Total',cur:'DZD'}};
 let shops=[];
 try{shops=JSON.parse(localStorage.getItem(KEY+'-shops'))||[]}catch(e){}
 const saveShops=()=>{try{localStorage.setItem(KEY+'-shops',JSON.stringify(shops))}catch(e){$('warn').hidden=false}};
@@ -553,7 +589,7 @@ async function exportData(){
     const photos={};
     for(const o of orders) if(o.photo) photos[o.id]=await idb('readonly',st=>st.get(o.id));
     const a=el('a');
-    a.href=URL.createObjectURL(new Blob([JSON.stringify({orders,shops,photos,expenses,loans,phones,home})],{type:'application/json'}));
+    a.href=URL.createObjectURL(new Blob([JSON.stringify({orders,shops,photos,expenses,loans,phones,home,odo})],{type:'application/json'}));
     a.download='talabiyat-'+new Date().toISOString().slice(0,10)+'.json';
     document.body.append(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(a.href),10000);
@@ -582,7 +618,11 @@ async function importData(file){
     for(const [n,v] of Object.entries(data.phones||{}))if(typeof v==='string'&&!Object.hasOwn(phones,n))phones[n]=v;
     savePhones();
     for(const [d,v] of Object.entries(data.home||{}))if(Number.isFinite(v)&&!Object.hasOwn(home,d))home[d]=v;
-    saveHome();fillShops();render();
+    saveHome();
+    if(data.odo){
+      odo={...data.odo,...odo,days:{...data.odo.days,...odo.days}};saveOdo();
+    }
+    fillShops();render();
     $('msg').textContent=t('restored')+added.length;
   }catch(e){$('msg').textContent=t('badFile')}
 }
@@ -634,7 +674,25 @@ let home={};
 try{home=JSON.parse(localStorage.getItem(KEY+'-home'))||{}}catch(e){}
 const saveHome=()=>{try{localStorage.setItem(KEY+'-home',JSON.stringify(home))}catch(e){$('warn').hidden=false}};
 const homeKey=()=>new Date(viewedTime()).toDateString();
+let odo={days:{}};
+try{odo={days:{},...JSON.parse(localStorage.getItem(KEY+'-odo'))}}catch(e){}
+const saveOdo=()=>{try{localStorage.setItem(KEY+'-odo',JSON.stringify(odo))}catch(e){$('warn').hidden=false}};
+const run=d=>d&&d.start&&d.end>=d.start?d.end-d.start:0;
+const lastKm=()=>Math.max(0,...Object.values(odo.days).map(d=>Math.max(d.start||0,d.end||0)));
+const kmText=n=>(Math.round(n*10)/10).toLocaleString('fr-DZ')+' '+t('km');
+function renderOdo(){
+  $('odoText').textContent=kmText(run(odo.days[homeKey()]));
+  let text='', due=false;
+  if(odo.last&&odo.every){
+    const left=odo.last+odo.every-Math.max(lastKm(),odo.last);
+    due=left<=100;
+    text=left<=0?t('oilDue'):(due?'⚠️ ':'🛢️ ')+t('oilLeft')+kmText(left);
+  }
+  $('oilText').textContent=text;
+  $('odoBtn').classList.toggle('due',due);
+}
 function render(){
+  renderOdo();
   $('homeSum').textContent=money(home[homeKey()]||0);
   renderDebts();
   const q=$('search').value.trim().toLowerCase(), box=$('list');
@@ -991,6 +1049,26 @@ $('hf').onsubmit=e=>{
 };
 $('hClose').onclick=()=>$('homeBox').close();
 $('homeBox').onclick=e=>{if(e.target===$('homeBox'))$('homeBox').close()};
+$('odoBtn').onclick=()=>{
+  const d=odo.days[homeKey()]||{};
+  $('kmStart').value=d.start||'';$('kmEnd').value=d.end||'';
+  $('oilLast').value=odo.last||'';$('oilEvery').value=odo.every||1000;
+  const now=new Date(viewedTime());
+  const month=Object.entries(odo.days).filter(([k])=>{const x=new Date(k);return x.getMonth()===now.getMonth()&&x.getFullYear()===now.getFullYear()}).reduce((a,[,v])=>a+run(v),0);
+  $('kmInfo').textContent=t('monthKm')+': '+kmText(month);
+  $('odoBox').showModal();
+};
+$('oilNow').onclick=()=>$('oilLast').value=+$('kmEnd').value||+$('kmStart').value||lastKm()||'';
+$('of').onsubmit=e=>{
+  e.preventDefault();
+  const start=+$('kmStart').value||0, end=+$('kmEnd').value||0;
+  if(start&&end&&end<start){$('kmInfo').textContent=t('badKm');return}
+  odo.days[homeKey()]={start,end};
+  odo.last=+$('oilLast').value||0;odo.every=+$('oilEvery').value||0;
+  saveOdo();$('odoBox').close();render();
+};
+$('oClose').onclick=()=>$('odoBox').close();
+$('odoBox').onclick=e=>{if(e.target===$('odoBox'))$('odoBox').close()};
 $('cancel').onclick=reset;
 $('close').onclick=()=>$('view').hidden=true;
 $('img').onclick=()=>$('img').classList.toggle('big');
