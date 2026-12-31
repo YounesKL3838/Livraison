@@ -363,7 +363,7 @@ dialog button:focus{box-shadow:none}
   <label><span data-t="phone"></span><input id="phone" type="tel" inputmode="tel" dir="ltr" placeholder="0550 00 00 00"></label>
   <div id="phoneSug" class="sug"></div>
   <div id="known"></div>
-  <label><span data-t="place"></span><input id="place" readonly></label>
+  <label><span data-t="place"></span><input id="place"></label>
   <div id="placeSug" class="sug"></div>
   <div class="two">
     <label><span data-t="price"></span><input id="price" type="number" min="0" step="any" inputmode="decimal" required></label>
@@ -1023,6 +1023,7 @@ function suggest(id,key,clean){
   input.addEventListener('blur',()=>setTimeout(()=>box.replaceChildren(),200));
 }
 suggest('phone','phone',v=>v.replace(/\D/g,''));
+suggest('place','place',v=>v.trim().toLowerCase());
 // يمسح ملفات التطبيق المخزنة ويعيد تحميلها، ولا يمس الطلبيات
 $('update').onclick=async()=>{
   $('upMsg').textContent='';
@@ -1201,8 +1202,6 @@ const openPlace=()=>{
   }):[el('p',t('noPlaces'))]));
   $('placeBox').inert=false;$('placeBox').showModal();document.activeElement.blur();
 };
-$('place').onclick=openPlace;
-$('place').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();openPlace()}};
 const filterPlaces=()=>{
   const q=$('pSearch').value.trim().toLowerCase();
   $('pList').querySelectorAll('.prow').forEach(row=>row.hidden=!row.firstChild.title.toLowerCase().includes(q));
